@@ -711,6 +711,40 @@
         <p id="eqHint" class="hint"></p>
       </div>
     </details>
+
+    <details class="adv" id="holdBox" data-feat="hold">
+      <summary>Mantieni a tensione</summary>
+      <div class="group">
+        <div class="row"><label>Target in carica<small class="hint">da 1,20 a 1,60 V</small></label><div class="val"><input type="number" id="hold_v" value="1.45" step="0.01" min="1.20" max="1.60" inputmode="decimal"><span class="unit">V</span></div></div>
+        <div class="row"><label>Corrente massima<small class="hint">consigliata 1,0 A</small></label><div class="val"><input type="number" id="hold_a" value="1.00" step="0.05" min="0.20" max="3.00" inputmode="decimal"><span class="unit">A</span></div></div>
+        <div class="row"><label>Timer<small class="hint">da 10 a 120 min, consigliato 30</small></label><div class="val"><input type="number" id="hold_min" value="30" min="10" max="120" inputmode="numeric"><span class="unit">min</span></div></div>
+        <div class="row"><label class="pick"><input type="checkbox" id="hold_ch1" checked><span class="dot" style="--ch:var(--c1)"></span>Uscita 1</label><div class="val"><span class="hint" id="hold_st1"></span></div></div>
+        <div class="row"><label class="pick"><input type="checkbox" id="hold_ch2" checked><span class="dot" style="--ch:var(--c2)"></span>Uscita 2</label><div class="val"><span class="hint" id="hold_st2"></span></div></div>
+        <div class="row"><label class="pick"><input type="checkbox" id="hold_ch3" checked><span class="dot" style="--ch:var(--c3)"></span>Uscita 3</label><div class="val"><span class="hint" id="hold_st3"></span></div></div>
+        <div class="row"><label class="pick"><input type="checkbox" id="hold_ch4" checked><span class="dot" style="--ch:var(--c4)"></span>Uscita 4</label><div class="val"><span class="hint" id="hold_st4"></span></div></div>
+      </div>
+      <div class="inner">
+        <div class="btns two"><button id="btnHoldStart" class="btn" disabled>Avvia Mantieni</button><button id="btnHoldStop" class="btn danger" disabled>Ferma</button></div>
+        <p class="hint">Tiene la pila pronta a una tensione precisa fino alla manche. Carica alla corrente massima finché la tensione in carica arriva al target, poi abbassa la corrente da sola (ogni 0,1 s) per restare lì; la fine per −ΔV è spenta. Si ferma allo scadere del timer, se togli la pila o se la fermi. Valgono anche la temperatura di protezione e la Capacità del Programma. Sopra 45 °C chiede solo il minimo (30 mA) finché la pila non scende sotto 40 °C. La tensione è quella misurata in carica: a pila staccata è un po' più bassa. Serve il firmware BANNED v17 (solo NC3000 Pro). AVVERTENZE: una NiMH piena non può stare a una tensione alta senza scaldarsi: col target da 1,50 V in su la corrente che resta diventa calore, quindi usa un timer breve e tieni d'occhio la temperatura. Non lasciarla incustodita.</p>
+        <p id="holdHint" class="hint"></p>
+      </div>
+    </details>
+
+    <details class="adv" id="arBox" data-feat="ar">
+      <summary>Ripartenza quando rimetti la pila</summary>
+      <div class="group" id="arRows"></div>
+      <div class="inner">
+        <p class="hint">Se togli la pila da un'uscita accesa qui e ne metti un'altra, dopo 2 secondi l'app rilancia l'ultimo programma avviato su quell'uscita (con Mantieni, anche il target). Comodo ai box: togli la pila carica, metti la prossima e riparte da sola. Funziona solo con l'app collegata. Non riparte dopo la prova gara, la misura a impulso e l'equalizzazione. AVVERTENZE: riparte qualunque pila metti: controlla che sia giusta per quel programma.</p>
+      </div>
+    </details>
+
+    <details class="adv" id="calBox" data-feat="cal">
+      <summary>Taratura tensione</summary>
+      <div class="group" id="calRows"></div>
+      <div class="inner">
+        <p class="hint">Corregge la tensione letta da ogni uscita, da −0,100 a +0,100 V. Metti una pila ferma (senza programma) nell'uscita, misura la tensione ai poli con un tester buono e premi «Da tester»: l'app calcola la correzione. Vale per letture, grafici, gare, classifica, cut-off di Equalizza e target di Mantieni. Non cambia il modo in cui il caricabatterie decide da solo la fine della carica (−ΔV, Target Voltage).</p>
+      </div>
+    </details>
   </section>
 
 
@@ -860,6 +894,13 @@
       <div class="fwstep-h"><span class="fwn">2</span><h3>File del firmware</h3></div>
       <label class="btn ghost filebtn" id="fwFileBtn"><span id="fwFileLbl">Scegli il file .bin</span><input type="file" id="fwFile" accept=".bin,application/octet-stream" style="display:none"></label>
       <div id="fwFileInfo" class="kvs"></div>
+      <div id="fwLogo" hidden>
+        <h4 style="margin:14px 0 8px">Logo all'avvio</h4>
+        <canvas id="fwLogoCv" width="160" height="128" style="width:160px;height:128px;image-rendering:pixelated;border-radius:6px;border:1px solid var(--line);background:#000"></canvas>
+        <div class="row"><label>Adattamento</label><div class="val"><select id="fwLogoFit"><option value="contain">Adatta (bordi neri)</option><option value="cover">Riempi (taglia i bordi)</option></select></div></div>
+        <div class="btns two"><label class="btn ghost filebtn">Scegli immagine<input type="file" id="fwLogoFile" accept="image/*" style="display:none"></label><button type="button" id="fwLogoReset" class="btn ghost">Logo del file</button></div>
+        <p class="hint">Lo schermo del caricabatterie è 160×128 pixel: l'immagine viene adattata e compare per 2 secondi all'accensione. Il logo viene scritto nel file prima dell'invio, il resto del firmware non cambia. Usa solo immagini di cui hai i diritti, per esempio il logo del tuo team.</p>
+      </div>
     </div>
 
     <div class="panel fwstep" id="fwStep3">
@@ -895,6 +936,7 @@ const CMD_HEARTBEAT = 0xEE, CMD_NC_DATA = 0x91, CMD_START = 0x94, CMD_STOP = 0xF
 const CMD_INFO = 0x57;
 const CMD_STATUS_OCTA = 0x9A; // stato di tutti gli slot (Octa), sola lettura // richiesta di informazioni (sola lettura), come Cmd.getDeviceInfo dell'app ufficiale
 const CMD_IR = 0xC9;         // firmware BANNED v15+: resistenza interna a impulso (avvio/stato/annulla)
+const CMD_CV = 0xCA;         // firmware BANNED v17: Mantieni a tensione (arma/disarma/stato)
 const CMD_EQ = 0xC8;         // firmware BANNED v16: equalizzazione come le basette (avvio/stop), risponde con 0xC7
 const CMD_TEMP10 = 0xC7;     // firmware BANNED v10+: temperatura dei 4 canali in decimi di grado (0F 03 C7 00 C7)
 const CMD_HISTORY = 0x98;     // storico della curva di un'uscita (sola lettura), come Cmd.queryHistoryData dell'app ufficiale
@@ -980,17 +1022,24 @@ const FEATS = [
   ['voice', 'Annunci vocali', 'fine ciclo, ripetizioni, avvisi'],
   ['repeat', 'Ripetizioni automatiche', 'in Programma'],
   ['eq', 'Equalizza', 'completa col firmware BANNED v16, base con gli altri'],
+  ['hold', 'Mantieni a tensione', 'firmware BANNED v17, solo NC3000 Pro'],
+  ['ar', 'Ripartenza quando rimetti la pila', 'per uscita, in Programma'],
+  ['cal', 'Taratura tensione', 'correzione per uscita, in Programma'],
   ['stats', 'Salute pile e tensione col motore', 'colonne in Classifica pile'],
   ['idle', 'Avviso pile ferme', 'all\'apertura dell\'app']
 ];
 const PROFILES = {
   base: {},
-  gara: { box: 1, qr: 1, irdc: 1, voice: 1 },
-  casa: { box: 1, qr: 1, irdc: 1, voice: 1, repeat: 1, eq: 1, stats: 1, idle: 1 }
+  gara: { box: 1, qr: 1, irdc: 1, voice: 1, hold: 1, ar: 1 },
+  casa: { box: 1, qr: 1, irdc: 1, voice: 1, repeat: 1, eq: 1, stats: 1, idle: 1, hold: 1, ar: 1, cal: 1 }
 };
 const feat = (() => {
   const saved = readJSON(FEAT_KEY, null);
-  if (saved && typeof saved === 'object') return saved;
+  if (saved && typeof saved === 'object') {
+    // funzioni arrivate dopo (v84): accese per chi usava già la versione completa
+    for (const k of ['hold', 'ar', 'cal']) if (saved[k] === undefined) saved[k] = !!saved.eq;
+    return saved;
+  }
   // chi usava già l'app la trova completa; chi la installa adesso parte dalla versione base
   let used = false;
   try { used = !!(localStorage.getItem('nc3000_races_v1') || localStorage.getItem('nc3000_capacity_v1') || localStorage.getItem('nc3000_raceday_v1')); } catch (e) { /* ignora */ }
@@ -1029,6 +1078,11 @@ let fwVer = 0;              // versione del firmware BANNED (0xC7 v5, dalla v16)
 let eqHot = {};             // canale -> equalizzazione in pausa per temperatura (v16)
 try { localStorage.removeItem('nc3000_rig_v1'); } catch (e) { /* ignora */ }   // Rigenera (v79) tolta
 const EQB_KEY = 'nc3000_eqb_v1';
+const CAL_KEY = 'nc3000_cal_v1', AR_KEY = 'nc3000_autorestart_v1', HOLD_KEY = 'nc3000_hold_v1';
+let cal = (() => { try { return JSON.parse(localStorage.getItem(CAL_KEY) || '{}') || {}; } catch (e) { return {}; } })();   // modello -> uscita -> mV
+let ar = (() => { try { return JSON.parse(localStorage.getItem(AR_KEY) || '{}') || {}; } catch (e) { return {}; } })();    // modello -> { on, last }
+let holdUi = (() => { try { return JSON.parse(localStorage.getItem(HOLD_KEY) || '{}') || {}; } catch (e) { return {}; } })(); // uscita -> Mantieni avviato
+let holdInfo = {};          // uscita -> ultimo stato 0xCA
 let eqb = (() => { try { return JSON.parse(localStorage.getItem(EQB_KEY) || '{}') || {}; } catch (e) { return {}; } })();   // canale -> Equalizza base
 let eqSeen = false;
 let eqInfo = {};            // canale -> ultimo impulso (0xC7 versione 4, firmware v14+): { t, ph, pulse, iOn, vLoad, removed, n }
@@ -1382,6 +1436,11 @@ function assertAllowed(cmd, payload) {
   if (cmd === CMD_HISTORY) return payload.length === 1 && isSlotMask(payload[0]);
   // firmware BANNED v10+: lettura delle temperature in decimi, solo lettura, solo NC3000 Pro
   if (cmd === CMD_TEMP10) return currentModel !== 'octa' && payload.length === 1 && payload[0] === 0x00;
+  if (cmd === CMD_CV) {
+    if (currentModel === 'octa' || payload.length !== 4 || payload[1] < 1 || payload[1] > 15) return false;
+    if (payload[0] === 1) { const mv = (payload[2] << 8) | payload[3]; return mv >= 1200 && mv <= 1600; }
+    return payload[0] === 0 || payload[0] === 2;
+  }
   if (cmd === CMD_EQ) {
     if (currentModel === 'octa' || payload.length !== 5 || !(payload[1] >= 1 && payload[1] <= 15)) return false;
     if (payload[0] === 0) return true;
@@ -1437,6 +1496,7 @@ function handleFrame(f) {
   if (f[2] === CMD_INFO) { lateInfo(f); return; }
   if (f[2] === CMD_TEMP10) { handleTemp10Frame(f, t); return; }
   if (f[2] === CMD_IR) { handleIrFrame(f); return; }
+  if (f[2] === CMD_CV) { handleHoldFrame(f); return; }
   if (f[2] !== CMD_NC_DATA) {
     addLog(t.toFixed(1).padStart(8) + ' s  RX risposta comando ' + f[2].toString(16) + '  ' + hex(f));
     return;
@@ -1463,6 +1523,7 @@ function handleFrame(f) {
     hex: hex(f)
   };
   if (eqActive(ch)) { const q = eqLive(ch, t); if (q) s.eq = q; }   // equalizzazione (v14+)
+  calApply(s);
   pushSample(s);
   latest[ch] = s;
   proDataSeen = true;
@@ -2131,12 +2192,14 @@ function checkCycleEnd(s) {
   const done = s.stato === 5 || s.stato === 6;
   if (p === undefined) {                 // prima lettura dopo un riavvio dell'app: programma finito mentre era chiusa
     if (done && eqb[s.ch] && eqb[s.ch].state === 'run' && Date.now() - eqb[s.ch].stepAt > 60000 && eqbOnEnd(s)) return;
+    if (done && holdOnEnd(s)) return;
     const r = repeats[s.ch];
     if (done && r && !r.waiting && Date.now() - (r.startedAt || 0) > 60000) repeatOnEnd(s);
     return;
   }
   if (!(p === 2 || p === 3 || p === 4) || !done) return;
   if (eqbOnEnd(s)) { markActivity(s.ch); return; }   // una scarica di Equalizza base
+  if (holdOnEnd(s)) { markActivity(s.ch); return; }  // Mantieni a tensione
   const modo = (MODE_LABEL[s.modo] || 'programma').toLowerCase();
   const rep = repeatOnEnd(s);            // null, oppure { done, total }
   const repTxt = rep ? (rep.done < rep.total ? ' · ripetizione ' + rep.done + ' di ' + rep.total : ' · ripetizioni finite (' + rep.total + ')') : '';
@@ -2252,6 +2315,7 @@ function eqMask() {
 function eqFull() { return currentModel !== 'octa' && fwVer >= 16; }
 function eqKnown() { return currentModel === 'octa' || fwVer >= 16 || fwKnown; }   // sul Pro si aspetta il riconoscimento del firmware
 function updateEqButtons() {
+  try { updateHoldButtons(); renderAr(); renderCal(); renderHold(); } catch (e) { /* ignora */ }
   const box = $('eqBox');
   const full = eqFull();
   if (box) { box.classList.toggle('octa', currentModel === 'octa'); box.classList.toggle('base', !full); }
@@ -2294,7 +2358,9 @@ function eqStart() {
   if (!m) q.errs.push('scegli almeno un\'uscita');
   if (q.errs.length) { $('eqHint').textContent = 'Controlla: ' + q.errs.join(', ') + '.'; return; }
   saveEqFields();
-  const send = () => eqSend(m, q.mv, q.hours);
+  // il firmware legge la tensione senza taratura: un comando per uscita, col cut-off corretto
+  const send = () => [1, 2, 3, 4].filter(c => m & (1 << (c - 1)))
+    .map(c => eqSend(1 << (c - 1), Math.max(800, Math.min(1000, q.mv - calOf(c))), q.hours, 'CH' + c)).every(Boolean);
   const freed = eqFreeDone(m);
   if (freed.length) { setTimeout(send, 2000); $('eqHint').textContent = 'Libero ' + freed.map(c => 'CH' + c).join(', ') + ' e parto…'; return; }
   if (send()) {
@@ -2317,7 +2383,7 @@ function eqbChans() { return CHANNELS.filter(ch => $('eq_ch' + ch) && $('eq_ch' 
 // una scarica normale: capacità 0 (nessun limite), fino al cut-off, timer 3 ore
 function eqbParams(ch, r) {
   return Object.assign(readParams(), { model: 1, position: ch, capacity: 0, dischargeE: r.steps[r.step],
-                                       outStopVoltage: r.mv, outStopCurrent: 0, inTimeProtect: 180 });
+                                       outStopVoltage: Math.max(900, Math.min(1200, r.mv - calOf(ch))), outStopCurrent: 0, inTimeProtect: 180 });
 }
 function eqbStartStep(ch) {
   const r = eqb[ch];
@@ -2602,6 +2668,9 @@ if (window.addEventListener) window.addEventListener('resize', () => drawAll());
 $('btnStart').onclick = startProgram;
 $('btnEqStart').onclick = eqStart;
 $('btnEqStop').onclick = eqStop;
+$('btnHoldStart').onclick = holdStart;
+$('btnHoldStop').onclick = holdStop;
+(() => { const o = readJSON('nc3000_holdf_v1', null); if (o) { if (o.v) $('hold_v').value = o.v; if (o.a) $('hold_a').value = o.a; if (o.min) $('hold_min').value = o.min; } })();
 renderEqb();
 updateEqButtons();
 $('btnStartAll').onclick = startAll;
@@ -2669,7 +2738,14 @@ function trimOldRaces() {
   if (typeof renderHistoryCells === 'function') renderHistoryCells();
   renderBkInfo();
 }
-function compactCurve(pts) { return pts.map(p => [Math.round(p[0] * 100) / 100, Math.round(p[1] * 1000) / 1000]); }
+// punti [tempo s, tensione V] e, dalle gare v83, anche [temperatura °C, corrente A] (null se mancano)
+function compactCurve(pts) {
+  return pts.map(p => {
+    const o = [Math.round(p[0] * 100) / 100, Math.round(p[1] * 1000) / 1000];
+    if (p.length > 2) o.push(isNum(p[2]) ? Math.round(p[2] * 10) / 10 : null, isNum(p[3]) ? Math.round(p[3] * 1000) / 1000 : null);
+    return o;
+  });
+}
 function saveRaces() { return storeSet(RACE_KEY, JSON.stringify(races)); }
 function loadNames() {
   try {
@@ -2789,7 +2865,7 @@ function computeRun(r) {
       Rint, IRch, IRrest: restIR,
       Tstart: tcs.length ? tcs[0] : null,
       dT: tcs.length >= 2 ? tcs[tcs.length - 1] - tcs[0] : null,
-      curve: compactCurve(seg.filter((_, k) => k % step === 0).map(p => [p.x, p.y]))
+      curve: compactCurve(seg.filter((_, k) => k % step === 0).map(p => [p.x, p.y, p.tc, p.i]))
     };
   }
   return run;
@@ -3363,12 +3439,14 @@ function raceClearAll() {
 }
 
 function raceExportCsv() {
-  const rows = ['gara,data,durata_s,uscita,pila,tempo_s,tensione_V,temperatura_C'];
+  const rows = ['gara,data,durata_s,uscita,pila,tempo_s,tensione_V,corrente_A,temperatura_C'];
+  const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';   // la data contiene una virgola
   races.forEach((run, gi) => {
     for (const ch of runChans(run)) {
       const c = run.cells[ch];
       if (!c || !c.curve) continue;
-      for (const [x, y] of c.curve) rows.push([races.length - gi, run.date, run.N, 'CH' + ch, c.name, x.toFixed(2), y.toFixed(3), ''].join(','));
+      for (const [x, y, t, i] of c.curve) rows.push([races.length - gi, q(run.date), run.N, 'CH' + ch, q(c.name), x.toFixed(2), y.toFixed(3),
+                                                    isNum(i) ? i.toFixed(3) : '', isNum(t) ? t.toFixed(1) : ''].join(','));
     }
   });
   downloadFile('nc3000_gare_' + new Date().toISOString().slice(0, 10) + '.csv', rows.join('\n'), 'text/csv');
@@ -3465,6 +3543,7 @@ function showAlarm(msg) {
 // controlla ogni lettura: temperatura sempre, tensione minima solo durante la gara
 function checkAlarms(s) {
   checkCycleEnd(s);
+  arCheck(s);
   const rLimit = Number($('a_temp').value);
   const vLimit = Number($('a_vmin').value);
   const now = Date.now();
@@ -3795,6 +3874,7 @@ const ERR_LABEL = { 1: 'alimentazione troppo bassa', 2: 'alimentazione troppo al
 function errText(code) { return ERR_LABEL[code] || ('errore ' + code); }
 const MODE_LABEL = { 0: 'Carica', 1: 'Scarica', 2: 'Attivazione', 3: 'Ciclo', 4: 'MaxBoost', 5: 'Turbo' };
 function renderLatest() {
+  if (featOn('cal')) try { renderCal(); } catch (e) { /* ignora */ }
   const box = $('latest');
   const rLimit = Number($('a_temp').value) || 40;
   const num = (x, d) => x.toFixed(d).replace('.', ',');
@@ -3848,6 +3928,7 @@ function cardContent(ch, rLimit, num) {
       '</div>' +
       (s.err ? '<div class="errline">' + errText(s.err) + '</div>' : '') +
       (endInfo[ch] && END_REASON_TEXT[endInfo[ch].reason] && s.stato !== 2 ? '<div class="sub">Fine carica: ' + endText(endInfo[ch]) + '</div>' : '') +
+      (holdUi[ch] ? '<div class="sub">' + esc(holdText(ch)) + '</div>' : '') +
       (eqState[ch] && EQ_TEXT[eqState[ch]] ? '<div class="sub">Equalizzazione: ' + eqText(ch) +
         (eq && eq.pulse ? '<br>Carico acceso ' + (eq.pulse >= 1000 ? 'sempre' : eq.pulse + ' ms al secondo') + ' · ' + num(eq.iOn / 1000, 2) + ' A · ' + num(eq.vLoad / 1000, 3) + ' V sotto carico' +
            '<div class="eqbar" title="carico acceso nell\'ultimo secondo"><i style="width:' + Math.min(100, eq.pulse / 10) + '%"></i></div>'
@@ -4336,6 +4417,7 @@ function handleStatusFrame(f) {
   if (currentModel === 'octa') {
     for (const s of slots) {
       s.t = t;
+      calApply(s);
       pushSample(s);
       latest[s.ch] = s;
       checkAlarms(s);
@@ -5048,8 +5130,53 @@ async function fwPickFile(ev) {
   if (!f || fw.busy) return;
   fwSetFile(f.name, new Uint8Array(await f.arrayBuffer()));
 }
-function fwSetFile(name, bytes) {
+// ---- logo all'avvio (firmware BANNED): 160x128 RGB565 little-endian a 0x08056900, intestazione «NCSP» a 0x08056850
+const LOGO_HDR = 0x08056850 - 0x0800C000, LOGO_OFF = 0x08056900 - 0x0800C000, LOGO_W = 160, LOGO_H = 128;
+function fwHasLogo(b) {
+  return b && b.length >= LOGO_OFF + LOGO_W * LOGO_H * 2 && b[LOGO_HDR] === 0x4E && b[LOGO_HDR + 1] === 0x43 && b[LOGO_HDR + 2] === 0x53 && b[LOGO_HDR + 3] === 0x50;
+}
+function fwDrawLogo(b) {
+  const cv = $('fwLogoCv'), ctx = cv.getContext('2d'), im = ctx.createImageData(LOGO_W, LOGO_H);
+  for (let i = 0; i < LOGO_W * LOGO_H; i++) {
+    const v = b[LOGO_OFF + 2 * i] | (b[LOGO_OFF + 2 * i + 1] << 8);
+    im.data[4 * i] = ((v >> 11) & 31) * 255 / 31; im.data[4 * i + 1] = ((v >> 5) & 63) * 255 / 63; im.data[4 * i + 2] = (v & 31) * 255 / 31; im.data[4 * i + 3] = 255;
+  }
+  ctx.putImageData(im, 0, 0);
+}
+function fwLogoApply() {
+  if (!fw.logoImg || !fwHasLogo(fw.base)) return;
+  const c = document.createElement('canvas'); c.width = LOGO_W; c.height = LOGO_H;
+  const ctx = c.getContext('2d'), img = fw.logoImg, iw = img.width, ih = img.height;
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, LOGO_W, LOGO_H);
+  const k = $('fwLogoFit').value === 'cover' ? Math.max(LOGO_W / iw, LOGO_H / ih) : Math.min(LOGO_W / iw, LOGO_H / ih);
+  const w = iw * k, h = ih * k;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, (LOGO_W - w) / 2, (LOGO_H - h) / 2, w, h);
+  const d = ctx.getImageData(0, 0, LOGO_W, LOGO_H).data, out = new Uint8Array(fw.base);
+  for (let i = 0; i < LOGO_W * LOGO_H; i++) {
+    const a = d[4 * i + 3] / 255;                    // trasparenza su nero
+    const r = Math.round(d[4 * i] * a), g = Math.round(d[4 * i + 1] * a), bl = Math.round(d[4 * i + 2] * a);
+    const v = ((r >> 3) << 11) | ((g >> 2) << 5) | (bl >> 3);
+    out[LOGO_OFF + 2 * i] = v & 255; out[LOGO_OFF + 2 * i + 1] = v >> 8;
+  }
+  fwSetFile(fw.baseName.replace(/\.bin$/i, '') + '_logo.bin', out, true);
+  fwLog('Logo personalizzato scritto nel file (' + LOGO_W + '×' + LOGO_H + ', ' + ($('fwLogoFit').value === 'cover' ? 'riempi' : 'adatta') + ')');
+}
+async function fwLogoPick(ev) {
+  const f = ev && ev.target && ev.target.files && ev.target.files[0];
+  if (!f || fw.busy) return;
+  try {
+    const url = URL.createObjectURL(f);
+    const img = new Image();
+    await new Promise((ok, ko) => { img.onload = ok; img.onerror = ko; img.src = url; });
+    fw.logoImg = img;
+    fwLogoApply();
+  } catch (e) { toast('Immagine non leggibile'); }
+  ev.target.value = '';
+}
+function fwSetFile(name, bytes, fromLogo) {
   if (fw.busy) return;
+  if (!fromLogo) { fw.base = bytes; fw.baseName = name; fw.logoImg = null; }
   const chk = FWU.validateFirmware(bytes);
   fw.file = bytes; fw.check = chk; fw.fileName = name;
   fw.official = bytes.length === FW_OFFICIAL.size && chk.sum === FW_OFFICIAL.sum;
@@ -5061,6 +5188,8 @@ function fwSetFile(name, bytes) {
   for (const er of chk.errs) h += '<p class="hint is-bad">' + esc(er) + '</p>';
   $('fwFileInfo').innerHTML = h;
   $('fwFileLbl').textContent = 'Cambia file';
+  $('fwLogo').hidden = !fwHasLogo(bytes) || !chk.ok;
+  if (!$('fwLogo').hidden) fwDrawLogo(bytes);
   if (chk.ok) fwLog('File caricato e valido: ' + name + ' · ' + bytes.length + ' byte, somma ' + chk.sum);
   else fwLog('File rifiutato dai controlli: ' + chk.errs.join(' | '));
   fwRender();
@@ -5224,6 +5353,9 @@ $('fwBack').onclick = fwClose;
 $('fwConnect').onclick = async () => { await connect(); if (isLinked() && fw.dev === 'off') fw.dev = 'detecting'; fwRender(); };
 $('fwRecheck').onclick = () => fwAttach();
 $('fwFile').onchange = fwPickFile;
+$('fwLogoFile').onchange = fwLogoPick;
+$('fwLogoFit').onchange = () => { if (fw.logoImg) fwLogoApply(); };
+$('fwLogoReset').onclick = () => { if (fw.base && !fw.busy) { fw.logoImg = null; fwSetFile(fw.baseName, fw.base, true); fwLog('Logo del file ripristinato'); } };
 $('fwConfirm').onchange = fwRender;
 $('fwStart').onclick = () => fwFlash(false);
 $('fwResume').onclick = () => fwFlash(true);
@@ -5797,6 +5929,7 @@ function noteStart(payload) {
   if (!ch) return;
   lastStart[ch] = { blob: Array.from(payload), ts: Date.now() };
   writeJSON(LASTSTART_KEY, lastStart);
+  if (!holdUi[ch] || Date.now() - holdUi[ch].at > 5000) arRecord(ch, payload, 0);
 }
 function savePaused() { writeJSON(PAUSE_KEY, paused); }
 // programma finito o fermato dal caricabatterie: non si riprende più quello memorizzato
@@ -5849,6 +5982,11 @@ function pauseCh(ch) {
 function resumeCh(ch) {
   const p = paused[ch];
   if (!p) return false;
+  if (holdUi[ch] && holdOk()) {                                // Mantieni: si riarma prima di ripartire
+    const mv = Math.max(1200, Math.min(1600, holdUi[ch].mv - calOf(ch)));
+    sendSafe(CMD_CV, [1, 1 << (ch - 1), mv >> 8, mv & 255], '0xCA arma CH' + ch + ' (ripresa)');
+    holdUi[ch].at = Date.now(); saveHold();
+  }
   if (sendSafe(CMD_START, p.blob.slice(), '0x94 CH' + ch + ' (ripresa)') === null) return false;
   delete paused[ch];
   savePaused();
@@ -5951,6 +6089,211 @@ function irRender() {
   }
   out.innerHTML = h;
 }
+/* ===================== TARATURA TENSIONE (per uscita, solo nell'app) ===================== */
+function calOf(ch) { const m = cal[currentModel]; return (m && isNum(m[ch])) ? m[ch] : 0; }       // mV
+function calApply(s) { s.mVraw = s.mV; if (s.mV > 0) s.mV = s.mV + calOf(s.ch); }
+function saveCal() { writeJSON(CAL_KEY, cal); }
+function renderCal() {
+  const box = $('calRows');
+  if (!box) return;
+  const k = CHANNELS.join(',');
+  if (box.dataset.k !== k) {
+    box.dataset.k = k;
+    box.innerHTML = CHANNELS.map(ch => '<div class="row"><label>CH' + ch + '<small class="hint" id="cal_r' + ch + '">—</small></label><div class="val">' +
+      '<input type="number" id="cal_o' + ch + '" step="0.001" min="-0.100" max="0.100" inputmode="decimal" style="width:6.5em"><span class="unit">V</span>' +
+      '<button type="button" class="btn ghost" data-calt="' + ch + '" style="margin-left:6px;padding:8px 10px">Da tester</button></div></div>').join('');
+    for (const ch of CHANNELS) {
+      const inp = $('cal_o' + ch);
+      inp.value = (calOf(ch) / 1000).toFixed(3);
+      inp.onchange = () => {
+        let v = Number(String(inp.value).replace(',', '.'));
+        if (!isNum(v)) v = 0;
+        v = Math.max(-0.1, Math.min(0.1, v));
+        inp.value = v.toFixed(3);
+        (cal[currentModel] = cal[currentModel] || {})[ch] = Math.round(v * 1000);
+        saveCal(); renderCal();
+      };
+    }
+    box.querySelectorAll('[data-calt]').forEach(b => b.onclick = () => {
+      const ch = Number(b.dataset.calt), st = latest[ch];
+      if (!st || !(st.mVraw > 300)) { toast('CH' + ch + ': metti una pila e collegati'); return; }
+      if (st.stato >= 2 && st.stato <= 4) { toast('CH' + ch + ': ferma il programma prima di tarare'); return; }
+      const t = prompt('CH' + ch + ': tensione letta dal tester ai poli della pila (V), per esempio 1,382', '');
+      if (t === null) return;
+      const v = Number(String(t).replace(',', '.'));
+      if (!(v > 0.5 && v < 2)) { toast('Valore non valido'); return; }
+      const off = Math.round(v * 1000 - st.mVraw);
+      if (Math.abs(off) > 100) { toast('Differenza di ' + off + ' mV: oltre 0,100 V, controlla tester e contatti'); return; }
+      (cal[currentModel] = cal[currentModel] || {})[ch] = off;
+      saveCal(); box.dataset.k = ''; renderCal();
+      toast('CH' + ch + ': correzione ' + (off >= 0 ? '+' : '') + (off / 1000).toFixed(3).replace('.', ',') + ' V');
+    });
+  }
+  for (const ch of CHANNELS) {
+    const el = $('cal_r' + ch), st = latest[ch];
+    if (el) el.textContent = st && st.mVraw > 300 ? 'letta ' + (st.mVraw / 1000).toFixed(3).replace('.', ',') + ' V' + (calOf(ch) ? ' → ' + (st.mV / 1000).toFixed(3).replace('.', ',') + ' V' : '') : 'senza pila';
+  }
+}
+
+/* ===================== RIPARTENZA QUANDO RIMETTI LA PILA ===================== */
+const arPresent = {};
+function arModel() { return (ar[currentModel] = ar[currentModel] || { on: {}, last: {} }); }
+function saveAr() { writeJSON(AR_KEY, ar); }
+// ricorda l'ultimo programma avviato dall'uscita (non la prova gara né l'equalizzazione base)
+function arRecord(ch, blob, holdMv) {
+  if (race || (eqb[ch] && eqb[ch].state !== 'done')) return;
+  arModel().last[ch] = { blob: Array.from(blob), hold: holdMv || 0, at: Date.now() };
+  saveAr(); renderAr();
+}
+function arDescribe(l) {
+  if (!l || !l.blob) return 'nessun programma ancora';
+  const b = l.blob, ma = (b[2] << 8) | b[3], dma = (b[4] << 8) | b[5];
+  if (l.hold) return 'Mantieni ' + (l.hold / 1000).toFixed(2).replace('.', ',') + ' V, max ' + ampTxt(ma);
+  return (MODE_LABEL[b[1]] || 'programma') + ' ' + (b[1] === 1 ? ampTxt(dma) : ampTxt(ma));
+}
+function renderAr() {
+  const box = $('arRows');
+  if (!box) return;
+  const m = arModel(), k = CHANNELS.join(',');
+  if (box.dataset.k !== k) {
+    box.dataset.k = k;
+    box.innerHTML = CHANNELS.map(ch => '<div class="row"><label class="pick"><input type="checkbox" id="ar_ch' + ch + '"><span class="dot" style="--ch:' + COLORS[ch] + '"></span>Uscita ' + ch +
+      '</label><div class="val"><span class="hint" id="ar_l' + ch + '"></span></div></div>').join('');
+    for (const ch of CHANNELS) $('ar_ch' + ch).onchange = e => { arModel().on[ch] = e.target.checked; saveAr(); };
+  }
+  for (const ch of CHANNELS) {
+    const c = $('ar_ch' + ch), l = $('ar_l' + ch);
+    if (c) c.checked = !!m.on[ch];
+    if (l) l.textContent = arDescribe(m.last[ch]);
+  }
+}
+function arCheck(s) {
+  const ch = s.ch, present = s.stato !== 0 && s.mV > 300, was = arPresent[ch];
+  arPresent[ch] = present;
+  if (was !== false || !present || !featOn('ar')) return;
+  const m = arModel(), l = m.last[ch];
+  if (!m.on[ch] || !l || !l.blob || race) return;
+  setTimeout(() => {
+    const st = latest[ch];
+    if (!isLinked() || !st || st.stato === 0 || chRunning(ch) || race) return;
+    if (l.hold) {
+      if (!holdOk()) return;
+      sendSafe(CMD_CV, [1, 1 << (ch - 1), l.hold >> 8, l.hold & 255], '0xCA arma CH' + ch + ' (ripartenza)');
+    }
+    if (startOn(ch, l.blob.slice(), '0x94 CH' + ch + ' (ripartenza: pila rimessa)')) {
+      if (l.hold) { holdUi[ch] = { mv: l.hold, at: Date.now() }; saveHold(); }
+      toast('CH' + ch + ': pila inserita, riparte ' + arDescribe(l));
+      addLog('CH' + ch + ': pila inserita, ripartenza automatica (' + arDescribe(l) + ')');
+      speak('Uscita ' + ch + ', riparto');
+    }
+  }, 2000);
+}
+
+/* ===================== MANTIENI A TENSIONE (firmware BANNED v17) ===================== */
+const HOLD_ST = { 1: 'carica verso il target', 2: 'al target', 3: 'sopra il target', 4: 'in partenza' };
+function holdOk() { return currentModel !== 'octa' && fwVer >= 17; }
+function saveHold() { writeJSON(HOLD_KEY, holdUi); }
+function holdChans() { return [1, 2, 3, 4].filter(ch => $('hold_ch' + ch) && $('hold_ch' + ch).checked); }
+function updateHoldButtons() {
+  const ok = isLinked() && holdOk();
+  if (!$('btnHoldStart')) return;
+  $('btnHoldStart').disabled = !ok;
+  $('btnHoldStop').disabled = !(isLinked() && Object.keys(holdUi).length);
+  const h = $('holdHint'), mine = /^(Connetti|Solo per|Serve il)/.test(h.textContent);
+  if (!ok) h.textContent = !isLinked() ? 'Connetti prima il caricabatterie.'
+      : currentModel === 'octa' ? 'Solo per NC3000 Pro con firmware BANNED v17.'
+      : 'Serve il firmware BANNED v17: aggiornalo dalla pagina del firmware.';
+  else if (mine) h.textContent = '';
+}
+function holdParams(ch, mv, ma, min) {
+  return Object.assign(readParams(), { model: 0, position: ch, chargeE: ma, capacity: LIMITS.capacity[1],
+    inStopVoltage: LIMITS.inStopVoltage[1], track: 0, restartVolt: 0, inTimeProtect: min });
+}
+function holdStart() {
+  const v = Number(String($('hold_v').value).replace(',', '.'));
+  const ma = Math.round(Number(String($('hold_a').value).replace(',', '.')) * 1000);
+  const min = Math.round(Number($('hold_min').value));
+  const chs = holdChans(), errs = [];
+  if (!(v >= 1.2 && v <= 1.6)) errs.push('target fra 1,20 e 1,60 V');
+  if (!(ma >= 200 && ma <= maxChargeMa())) errs.push('corrente fra 0,20 e ' + ampTxt(maxChargeMa()));
+  if (!(min >= 10 && min <= 120)) errs.push('timer fra 10 e 120 minuti');
+  if (!chs.length) errs.push('scegli almeno un\'uscita');
+  for (const ch of chs) {
+    const st = latest[ch];
+    if (!st || st.stato === 0) errs.push('CH' + ch + ' senza pila');
+    else if (st.stato >= 2 && st.stato <= 4) errs.push('CH' + ch + ' ha un programma in corso');
+  }
+  // il controllo «timer abbastanza lungo per la Capacità» non vale qui: il timer breve è voluto
+  if (!errs.length) for (const e of validateDetailed(holdParams(chs[0], 1450, ma, min))) if (e.k !== 'inTimeProtect') errs.push(e.label + ': ' + e.msg);
+  if (errs.length) { $('holdHint').textContent = 'Controlla: ' + errs.join('; ') + '.'; return; }
+  if (v >= 1.5 && !confirm('Target ' + v.toFixed(2).replace('.', ',') + ' V: una pila piena si scalda. Timer ' + min + ' min. Avvio?')) return;
+  writeJSON('nc3000_holdf_v1', { v: $('hold_v').value, a: $('hold_a').value, min: $('hold_min').value });
+  for (const ch of chs) {
+    cancelRepeat(ch);
+    const mv = Math.max(1200, Math.min(1600, Math.round(v * 1000) - calOf(ch)));   // il firmware legge la tensione senza taratura
+    sendSafe(CMD_CV, [1, 1 << (ch - 1), mv >> 8, mv & 255], '0xCA arma CH' + ch + ' a ' + mv + ' mV');
+    const blob = Array.from(buildSettings(holdParams(ch, mv, ma, min)));
+    if (startOn(ch, blob, '0x94 CH' + ch + ' (Mantieni ' + mv + ' mV)')) {
+      holdUi[ch] = { mv: Math.round(v * 1000), at: Date.now() };
+      arRecord(ch, blob, mv);
+    }
+  }
+  saveHold();
+  $('holdHint').textContent = 'Avviato: target ' + v.toFixed(2).replace('.', ',') + ' V, massimo ' + ampTxt(ma) + ', timer ' + min + ' min.';
+  addLog('Mantieni avviato su ' + chs.map(c => 'CH' + c).join(', ') + ': ' + Math.round(v * 1000) + ' mV, ' + ma + ' mA, ' + min + ' min');
+  setTimeout(holdPoll, 1500);
+  updateHoldButtons();
+}
+function holdStop() {
+  const chs = Object.keys(holdUi).map(Number);
+  if (!chs.length) return;
+  const m = chs.reduce((a, c) => a | (1 << (c - 1)), 0);
+  sendSafe(CMD_CV, [2, m, 0, 0], '0xCA disarma');
+  for (const ch of chs) { stopChannel(ch); delete holdUi[ch]; }
+  saveHold(); renderHold(); updateHoldButtons();
+  $('holdHint').textContent = 'Fermato.';
+}
+function holdPoll() { if (isLinked() && holdOk() && Object.keys(holdUi).length) sendSafe(CMD_CV, [0, 15, 0, 0], '0xCA stato'); }
+setInterval(holdPoll, 3000);
+function handleHoldFrame(f) {
+  if (f.length < 37) return;
+  for (let k = 0; k < 4; k++) {
+    const o = 4 + 8 * k;
+    holdInfo[k + 1] = { arm: f[o], st: f[o + 1], hot: f[o + 2], ma: (f[o + 4] << 8) | f[o + 5], mV: (f[o + 6] << 8) | f[o + 7], t: Date.now() };
+  }
+  // Mantieni fermato in altro modo (stop, pila tolta): il firmware l'ha già disarmato
+  let changed = false;
+  for (const ch of Object.keys(holdUi).map(Number)) {
+    const h = holdInfo[ch];
+    if (h && !h.arm && Date.now() - holdUi[ch].at > 20000 && !chRunning(ch) && !paused[ch]) { delete holdUi[ch]; changed = true; }
+  }
+  if (changed) { saveHold(); updateHoldButtons(); }
+  renderHold();
+}
+function holdText(ch) {
+  const h = holdInfo[ch], u = holdUi[ch];
+  if (!u) return '';
+  if (!h || !h.arm) return 'Mantieni ' + (u.mv / 1000).toFixed(2).replace('.', ',') + ' V';
+  return 'Mantieni ' + (u.mv / 1000).toFixed(2).replace('.', ',') + ' V · ' + (h.hot ? 'troppo calda, al minimo' : (HOLD_ST[h.st] || 'stato ' + h.st)) +
+         (h.st >= 1 && h.st <= 3 ? ' · ' + ampTxt(h.ma) : '');
+}
+function renderHold() {
+  for (const ch of [1, 2, 3, 4]) { const el = $('hold_st' + ch); if (el) el.textContent = holdText(ch); }
+}
+// fine della carica di un'uscita in Mantieni (da checkCycleEnd): true se era in Mantieni
+function holdOnEnd(s) {
+  const u = holdUi[s.ch];
+  if (!u) return false;
+  delete holdUi[s.ch]; saveHold(); renderHold(); updateHoldButtons();
+  const why = s.err === 5 ? 'timer scaduto' : s.err ? errText(s.err) : 'finito';
+  const txt = 'Mantieni finito: ' + why + ' · ' + (s.mV / 1000).toFixed(3).replace('.', ',') + ' V';
+  addLog('CH' + s.ch + ': ' + txt);
+  playNotify('end');
+  nativeCall('alert', 'NC3000 · CH' + s.ch, txt, 180 + s.ch, true);
+  speak('Uscita ' + s.ch + ', ' + txt);
+  return true;
+}
+
 function handleIrFrame(f) {
   if (f.length < 45) return;
   for (let k = 0; k < 4; k++) {
