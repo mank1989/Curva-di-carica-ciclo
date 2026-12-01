@@ -526,7 +526,7 @@
     <details class="adv feats">
       <summary id="featSum">Scegli le funzioni</summary>
       <div class="group" id="featList"></div>
-      <div class="inner"><p class="hint">Base = solo Monitor, Programma e Gara. Gara = più la scheda Box, i QR, la resistenza a impulso e la voce. Completa = tutto. Le funzioni spente spariscono dall'app ma i dati restano.</p></div>
+      <div class="inner"><p class="hint">Base = solo Monitor, Programma e Gara. Gara = più la scheda Box, i QR, la resistenza a impulso, la voce, Mantieni a tensione e la ripartenza quando rimetti la pila. Completa = tutto. Le funzioni spente spariscono dall'app ma i dati restano.</p></div>
     </details>
     <h3 class="menu-label">Aspetto</h3>
     <div class="themes">
@@ -725,7 +725,7 @@
       </div>
       <div class="inner">
         <div class="btns two"><button id="btnHoldStart" class="btn" disabled>Avvia Mantieni</button><button id="btnHoldStop" class="btn danger" disabled>Ferma</button></div>
-        <p class="hint">Tiene la pila pronta a una tensione precisa fino alla manche. Carica alla corrente massima finché la tensione in carica arriva al target, poi abbassa la corrente da sola (ogni 0,1 s) per restare lì; la fine per −ΔV è spenta. Si ferma allo scadere del timer, se togli la pila o se la fermi. Valgono anche la temperatura di protezione e la Capacità del Programma. Sopra 45 °C chiede solo il minimo (30 mA) finché la pila non scende sotto 40 °C. La tensione è quella misurata in carica: a pila staccata è un po' più bassa. Serve il firmware BANNED v17 (solo NC3000 Pro). AVVERTENZE: una NiMH piena non può stare a una tensione alta senza scaldarsi: col target da 1,50 V in su la corrente che resta diventa calore, quindi usa un timer breve e tieni d'occhio la temperatura. Non lasciarla incustodita.</p>
+        <p class="hint">Tiene la pila pronta a una tensione precisa fino alla manche. Carica alla corrente massima finché la tensione in carica arriva al target, poi abbassa la corrente da sola (ogni 0,1 s) per restare lì; la fine per −ΔV è spenta. Si ferma allo scadere del timer, se togli la pila o se la fermi. Vale anche la Temperatura massima del Programma (Protezioni avanzate). La regolazione la fa il caricabatterie: se il telefono si scollega, continua fino al timer. Sopra 45 °C chiede solo il minimo (30 mA) finché la pila non scende sotto 40 °C. La tensione è quella misurata in carica: a pila staccata è un po' più bassa. Serve il firmware BANNED v17 (solo NC3000 Pro). AVVERTENZE: una NiMH piena non può stare a una tensione alta senza scaldarsi: col target da 1,50 V in su la corrente che resta diventa calore, quindi usa un timer breve e tieni d'occhio la temperatura. Non lasciarla incustodita.</p>
         <p id="holdHint" class="hint"></p>
       </div>
     </details>
@@ -6140,15 +6140,15 @@ const arPresent = {};
 function arModel() { return (ar[currentModel] = ar[currentModel] || { on: {}, last: {} }); }
 function saveAr() { writeJSON(AR_KEY, ar); }
 // ricorda l'ultimo programma avviato dall'uscita (non la prova gara né l'equalizzazione base)
-function arRecord(ch, blob, holdMv) {
+function arRecord(ch, blob, holdMv, showMv) {
   if (race || (eqb[ch] && eqb[ch].state !== 'done')) return;
-  arModel().last[ch] = { blob: Array.from(blob), hold: holdMv || 0, at: Date.now() };
+  arModel().last[ch] = { blob: Array.from(blob), hold: holdMv || 0, show: showMv || 0, at: Date.now() };
   saveAr(); renderAr();
 }
 function arDescribe(l) {
   if (!l || !l.blob) return 'nessun programma ancora';
   const b = l.blob, ma = (b[2] << 8) | b[3], dma = (b[4] << 8) | b[5];
-  if (l.hold) return 'Mantieni ' + (l.hold / 1000).toFixed(2).replace('.', ',') + ' V, max ' + ampTxt(ma);
+  if (l.hold) return 'Mantieni ' + ((l.show || l.hold) / 1000).toFixed(2).replace('.', ',') + ' V, max ' + ampTxt(ma);
   return (MODE_LABEL[b[1]] || 'programma') + ' ' + (b[1] === 1 ? ampTxt(dma) : ampTxt(ma));
 }
 function renderAr() {
@@ -6181,7 +6181,7 @@ function arCheck(s) {
       sendSafe(CMD_CV, [1, 1 << (ch - 1), l.hold >> 8, l.hold & 255], '0xCA arma CH' + ch + ' (ripartenza)');
     }
     if (startOn(ch, l.blob.slice(), '0x94 CH' + ch + ' (ripartenza: pila rimessa)')) {
-      if (l.hold) { holdUi[ch] = { mv: l.hold, at: Date.now() }; saveHold(); }
+      if (l.hold) { holdUi[ch] = { mv: l.show || (l.hold + calOf(ch)), at: Date.now() }; saveHold(); }
       toast('CH' + ch + ': pila inserita, riparte ' + arDescribe(l));
       addLog('CH' + ch + ': pila inserita, ripartenza automatica (' + arDescribe(l) + ')');
       speak('Uscita ' + ch + ', riparto');
@@ -6235,7 +6235,7 @@ function holdStart() {
     const blob = Array.from(buildSettings(holdParams(ch, mv, ma, min)));
     if (startOn(ch, blob, '0x94 CH' + ch + ' (Mantieni ' + mv + ' mV)')) {
       holdUi[ch] = { mv: Math.round(v * 1000), at: Date.now() };
-      arRecord(ch, blob, mv);
+      arRecord(ch, blob, mv, Math.round(v * 1000));
     }
   }
   saveHold();
