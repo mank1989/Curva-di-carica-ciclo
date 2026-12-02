@@ -234,6 +234,7 @@
           vertical-align: middle; margin-left: 8px; cursor: pointer; flex: none; }
   .ibtn:active { color: var(--ink); border-color: var(--ink3); }
   #eqBox:not(.octa) .eq8, #eqBox.base #eq_hoursRow { display: none; }
+  #holdBox:not(.octa) .hold8 { display: none; }
   #infoPop { position: fixed; z-index: 9990; max-width: min(340px, calc(100vw - 24px)); background: var(--panel); color: var(--ink); border: 1px solid var(--rule2);
              border-radius: 14px; box-shadow: var(--lift); padding: 14px 16px; font-size: 14.5px; line-height: 1.5; }
   #infoPop[hidden] { display: none; }
@@ -722,10 +723,15 @@
         <div class="row"><label class="pick"><input type="checkbox" id="hold_ch2" checked><span class="dot" style="--ch:var(--c2)"></span>Uscita 2</label><div class="val"><span class="hint" id="hold_st2"></span></div></div>
         <div class="row"><label class="pick"><input type="checkbox" id="hold_ch3" checked><span class="dot" style="--ch:var(--c3)"></span>Uscita 3</label><div class="val"><span class="hint" id="hold_st3"></span></div></div>
         <div class="row"><label class="pick"><input type="checkbox" id="hold_ch4" checked><span class="dot" style="--ch:var(--c4)"></span>Uscita 4</label><div class="val"><span class="hint" id="hold_st4"></span></div></div>
+        <div class="row hold8"><label class="pick"><input type="checkbox" id="hold_ch5" checked><span class="dot" style="--ch:var(--c5)"></span>Uscita 5</label><div class="val"><span class="hint" id="hold_st5"></span></div></div>
+        <div class="row hold8"><label class="pick"><input type="checkbox" id="hold_ch6" checked><span class="dot" style="--ch:var(--c6)"></span>Uscita 6</label><div class="val"><span class="hint" id="hold_st6"></span></div></div>
+        <div class="row hold8"><label class="pick"><input type="checkbox" id="hold_ch7" checked><span class="dot" style="--ch:var(--c7)"></span>Uscita 7</label><div class="val"><span class="hint" id="hold_st7"></span></div></div>
+        <div class="row hold8"><label class="pick"><input type="checkbox" id="hold_ch8" checked><span class="dot" style="--ch:var(--c8)"></span>Uscita 8</label><div class="val"><span class="hint" id="hold_st8"></span></div></div>
       </div>
       <div class="inner">
         <div class="btns two"><button id="btnHoldStart" class="btn" disabled>Avvia Mantieni</button><button id="btnHoldStop" class="btn danger" disabled>Ferma</button></div>
         <p class="hint">Tiene la pila pronta a una tensione precisa fino alla manche. Carica alla corrente massima finché la tensione in carica arriva al target, poi abbassa la corrente da sola (ogni 0,1 s) per restare lì; la fine per −ΔV è spenta. Si ferma allo scadere del timer, se togli la pila o se la fermi. Vale anche la Temperatura massima del Programma (Protezioni avanzate). La regolazione la fa il caricabatterie: se il telefono si scollega, continua fino al timer. Sopra 45 °C chiede solo il minimo (30 mA) finché la pila non scende sotto 40 °C. La tensione è quella misurata in carica: a pila staccata è un po' più bassa. Serve il firmware BANNED v17 (solo NC3000 Pro). AVVERTENZE: una NiMH piena non può stare a una tensione alta senza scaldarsi: col target da 1,50 V in su la corrente che resta diventa calore, quindi usa un timer breve e tieni d'occhio la temperatura. Non lasciarla incustodita.</p>
+        <p class="hint hold8">Sull'Octa (firmware BANNED per l'Octa) Mantieni usa Race Hold: sale al target, suona quando la corrente scende sotto 150 mA (pila pronta) e poi la tiene lì con piccole ricariche. Il timer conta da quel bip; se la pila parte sopra il target viene scaricata a 1 A. Target da 1,25 a 1,60 V.</p>
         <p id="holdHint" class="hint"></p>
       </div>
     </details>
@@ -880,7 +886,7 @@
   <section id="fwView" class="fwview" hidden aria-labelledby="fwTitle">
     <div class="fw-top">
       <button type="button" id="fwBack" class="iconbtn" aria-label="Torna all'app"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      <div><h2 id="fwTitle">Aggiorna firmware</h2><p class="fw-sub">NC3000 Pro, con il collegamento già aperto</p></div>
+      <div><h2 id="fwTitle">Aggiorna firmware</h2><p class="fw-sub">NC3000 Pro o Octa, con il collegamento già aperto</p></div>
     </div>
 
     <div class="panel fwstep" id="fwStep1">
@@ -1075,6 +1081,7 @@ let temp10Seen = false;     // il firmware risponde al comando 0xC7 (decimi di g
 let endInfo = {};           // canale -> { reason, drop } motivo dell'ultima fine carica (0xC7 versione 2, firmware v11+)
 let eqState = {};           // canale -> stato dell'equalizzazione (0xC7 versione 3, firmware v12+)
 let fwVer = 0;              // versione del firmware BANNED (0xC7 v5, dalla v16)
+let octaFwVer = 0, octaC7Asked = 0;   // Octa: versione del firmware BANNED per l'Octa (risposta 0xC7 con 'O'), richieste fatte
 let eqHot = {};             // canale -> equalizzazione in pausa per temperatura (v16)
 try { localStorage.removeItem('nc3000_rig_v1'); } catch (e) { /* ignora */ }   // Rigenera (v79) tolta
 const EQB_KEY = 'nc3000_eqb_v1';
@@ -1116,7 +1123,25 @@ function fmtTemp(c) { return temp10Seen ? c.toFixed(1).replace('.', ',') : Strin
 // versione 4 (v14+): 0F 3C C7 0F T1..T4 04 R1..R4 D1..D4 E1..E4 P1..P4 I1..I4 U1..U4 M1..M4 N1..N4 somma (62 byte)
 // versione 5 (v16):  come la 4 con 05, e in più VER (versione del firmware) e HOT (uscite in pausa per calore), 64 byte
 //   Pn ultimo impulso ms, In corrente dell'impulso mA, Un tensione sotto carico mV, Mn mAh tolti ×10 (2 byte), Nn impulsi fatti
+// Octa BANNED: 0F 27 C7 0F 'O' VER 01 ARM + 8 x (fase, mAh hi, mAh lo, impulsi) + somma (41 byte)
+function handleOctaInfo(f, t) {
+  if (f[5] !== octaFwVer) {
+    octaFwVer = f[5];
+    addLog('Firmware BANNED per l\'Octa v' + octaFwVer);
+    updateDischargeHints(); updateEqButtons();
+  }
+  for (let ch = 1; ch <= 8; ch++) {
+    const o = 8 + 4 * (ch - 1), st = f[o], mah = (f[o + 1] << 8) | f[o + 2];
+    if ((eqState[ch] || 0) !== st && st) addLog('CH' + ch + ' equalizzazione: ' + (EQ_TEXT[st] || ('stato ' + st)));
+    eqState[ch] = st; eqHot[ch] = false;
+    eqInfo[ch] = { t, ph: st, removed: mah, n: f[o + 3] };
+    const el = $('eq_st' + ch);
+    if (el) el.textContent = st ? (EQ_TEXT[st] || ('stato ' + st)) + ' · tolti ' + mah + ' mAh' : '';
+  }
+  if (!eqSeen) { eqSeen = true; updateEqButtons(); }
+}
 function handleTemp10Frame(f, t) {
+  if (f.length === 41 && f[1] === 39 && f[3] === 0x0F && f[4] === 0x4F) { handleOctaInfo(f, t); return; }
   const v5 = f.length === 64 && f[1] === 62 && f[12] === 5;    // firmware v16: + versione e pausa per calore
   const v4 = v5 || (f.length === 62 && f[1] === 60 && f[12] === 4);
   const v3 = v4 || (f.length === 26 && f[1] === 24 && f[12] === 3);
@@ -1173,12 +1198,15 @@ function handleTemp10Frame(f, t) {
 }
 
 // Massimi per modello e firmware: Pro originale 2,5 A e 3 cicli, Pro modificato 2,8 A e 10 cicli, Octa 2,5 A
-function maxDischargeMa() { return currentModel === 'octa' ? 2500 : (proFirmware === 'mod' ? 2800 : 2500); }
+function maxDischargeMa() { return currentModel === 'octa' ? (octaFwVer ? 3000 : 2500) : (proFirmware === 'mod' ? 2800 : 2500); }
 function maxCycles() { return currentModel === 'octa' ? OCTA_LIMITS.cycleCount[1] : (proFirmware === 'mod' ? 10 : 3); }
 // Octa: limiti della sua schermata nell'app ufficiale SkyRC (Nc228): correnti da 0,2 A, al massimo 3 cicli,
 // «Capacità massima» 250–350 mAh (buona per tutte le versioni del firmware dell'Octa)
-const OCTA_LIMITS = { chargeE: [200, 3000], dischargeE: [200, 2500], cycleCount: [1, 3], inMaxbostCapacity: [250, 350] };
-function limitsFor(k) { return currentModel === 'octa' && OCTA_LIMITS[k] ? OCTA_LIMITS[k] : LIMITS[k]; }
+const OCTA_LIMITS = { chargeE: [200, 3000], dischargeE: [200, 2500], cycleCount: [1, 3], inMaxbostCapacity: [100, 350] };
+function limitsFor(k) {
+  if (currentModel === 'octa' && k === 'dischargeE' && octaFwVer) return [200, 3000];   // Octa BANNED: 3,0 A
+  return currentModel === 'octa' && OCTA_LIMITS[k] ? OCTA_LIMITS[k] : LIMITS[k];
+}
 // Carica: 3,0 A come il menu del caricatore (Pro con entrambi i firmware, Octa uguale)
 function maxChargeMa() { return 3000; }
 function fwLabel() { return currentModel === 'octa' ? 'su questo caricabatterie' : (proFirmware === 'mod' ? 'col firmware modificato' : 'col firmware originale'); }
@@ -1191,8 +1219,8 @@ function updateDischargeHints() {
   const c = $('p_cycleMax'); if (c) c.textContent = 'max ' + maxCycles();
   const cc = $('p_cycleCount'); if (cc) cc.max = String(maxCycles());
   const fh = $('fwHint'); if (fh) fh.textContent = 'scarica max ' + ampTxt(maxDischargeMa()) + ' · cicli max ' + maxCycles();
-  const fr = $('fwRow'); if (fr) fr.style.display = currentModel === 'octa' ? 'none' : '';
-  const ft = $('fwTxt'); if (ft) ft.textContent = proFirmware === 'mod' ? 'Firmware BANNED' : 'Firmware originale';
+  const fr = $('fwRow'); if (fr) fr.style.display = currentModel === 'octa' && !octaFwVer ? 'none' : '';
+  const ft = $('fwTxt'); if (ft) ft.textContent = currentModel === 'octa' ? (octaFwVer ? 'Firmware BANNED Octa v' + octaFwVer : 'Firmware originale') : proFirmware === 'mod' ? 'Firmware BANNED' : 'Firmware originale';
 }
 // Il firmware BANNED (v10+) risponde al comando 0xC7, l'originale SkyRC no: niente più scelta a mano
 function fwDetect(mod) {
@@ -1369,6 +1397,11 @@ function safeParams(p) {
   q.outStopCurrent = Math.min(q.outStopCurrent, maxDischargeMa());
   q.cycleCount = Math.min(q.cycleCount, maxCycles());
   if (currentModel === 'octa' && q.outStopCurrent > 0) q.outStopCurrent = Math.min(q.dischargeE, Math.max(200, q.outStopCurrent));
+  // Octa, modo 4 (Race Hold / Equalizza del firmware BANNED): limiti del comando 0x94 per quel modo
+  if (currentModel === 'octa' && q.model === 4) {
+    const r4 = { inStopVoltage: [1250, 1800], chargeRestTime: [0, 240], inMaxbostCapacity: [100, 350] };
+    for (const k of Object.keys(r4)) { let v = Number(p[k]); if (!Number.isFinite(v)) v = r4[k][0]; q[k] = Math.round(Math.min(r4[k][1], Math.max(r4[k][0], v))); }
+  }
   return q;
 }
 
@@ -1435,14 +1468,16 @@ function assertAllowed(cmd, payload) {
   if (cmd === CMD_START) return payload.length === 40 && isSlotMask(payload[0]);
   if (cmd === CMD_HISTORY) return payload.length === 1 && isSlotMask(payload[0]);
   // firmware BANNED v10+: lettura delle temperature in decimi, solo lettura, solo NC3000 Pro
-  if (cmd === CMD_TEMP10) return currentModel !== 'octa' && payload.length === 1 && payload[0] === 0x00;
+  if (cmd === CMD_TEMP10) return payload.length === 1 && payload[0] === 0x00;   // Pro e Octa: l'originale lo ignora
   if (cmd === CMD_CV) {
     if (currentModel === 'octa' || payload.length !== 4 || payload[1] < 1 || payload[1] > 15) return false;
     if (payload[0] === 1) { const mv = (payload[2] << 8) | payload[3]; return mv >= 1200 && mv <= 1600; }
     return payload[0] === 0 || payload[0] === 2;
   }
   if (cmd === CMD_EQ) {
-    if (currentModel === 'octa' || payload.length !== 5 || !(payload[1] >= 1 && payload[1] <= 15)) return false;
+    if (payload.length !== 5 || !(payload[1] >= 1 && payload[1] <= (currentModel === 'octa' ? 255 : 15))) return false;
+    if (currentModel === 'octa' && !octaFwVer) return false;
+    if (currentModel === 'octa' && payload[0] === 2) return true;
     if (payload[0] === 0) return true;
     const mv = (payload[2] << 8) | payload[3];
     return payload[0] === 1 && mv >= 800 && mv <= 1000 && payload[4] >= 1 && payload[4] <= 12;
@@ -1957,7 +1992,14 @@ function drawAll() {
 function startPolling() {
   if (pollTimer || fwRoute) return;
   if (currentModel === 'octa') {
-    pollTimer = setInterval(() => { try { enqueue(CMD_STATUS_OCTA, [0x00], '0x9A'); } catch (e) { addLog(e.message); } }, 1000);
+    pollTimer = setInterval(() => {
+      try { enqueue(CMD_STATUS_OCTA, [0x00], '0x9A'); } catch (e) { addLog(e.message); }
+      // firmware BANNED per l'Octa: versione e stato di Equalizza (l'originale non risponde)
+      if (octaFwVer || octaC7Asked < 8 || (++octaC7Asked % 30) === 0) {
+        if (!octaFwVer && octaC7Asked < 8) octaC7Asked++;
+        try { enqueue(CMD_TEMP10, [0x00], '0xC7'); } catch (e) { addLog(e.message); }
+      }
+    }, 1000);
     beatTimer = setInterval(() => { try { enqueue(CMD_HEARTBEAT, [0x00], '0xEE'); } catch (e) { addLog(e.message); } }, 3000);
     $('btnPoll').disabled = true;
     $('btnPoll').textContent = 'Letture in corso';
@@ -2076,7 +2118,7 @@ async function linkDevice(d, again) {
     rxBuf = [];
     clearTimeout(autoHistTimer);
     if (!again) {
-      samples = []; latest = {}; histData = {}; c7Asked = 0; fwKnown = false; tempSeen = false; temp10 = {}; temp10Seen = false; endInfo = {}; eqState = {}; eqHot = {}; fwVer = 0; eqSeen = false; eqInfo = {}; eqSamples = []; eqPulseSeen = false;
+      samples = []; latest = {}; histData = {}; c7Asked = 0; fwKnown = false; tempSeen = false; temp10 = {}; temp10Seen = false; endInfo = {}; eqState = {}; eqHot = {}; fwVer = 0; octaFwVer = 0; octaC7Asked = 0; eqSeen = false; eqInfo = {}; eqSamples = []; eqPulseSeen = false;
       for (const k in prevStato) delete prevStato[k];
       txCount = 0; rxOk = 0; rxBad = 0; logLines = [];
       t0 = Date.now();
@@ -2200,7 +2242,7 @@ function checkCycleEnd(s) {
   if (!(p === 2 || p === 3 || p === 4) || !done) return;
   if (eqbOnEnd(s)) { markActivity(s.ch); return; }   // una scarica di Equalizza base
   if (holdOnEnd(s)) { markActivity(s.ch); return; }  // Mantieni a tensione
-  const modo = (MODE_LABEL[s.modo] || 'programma').toLowerCase();
+  const modo = (modeLabel(s.modo) || 'programma').toLowerCase();
   const rep = repeatOnEnd(s);            // null, oppure { done, total }
   const repTxt = rep ? (rep.done < rep.total ? ' · ripetizione ' + rep.done + ' di ' + rep.total : ' · ripetizioni finite (' + rep.total + ')') : '';
   const capStop = capStopOf(s, lsEnd);
@@ -2308,11 +2350,11 @@ function checkProgram(p) {
 
 function eqMask() {
   let m = 0;
-  for (let ch = 1; ch <= 4; ch++) if ($('eq_ch' + ch).checked) m |= 1 << (ch - 1);
+  for (const ch of CHANNELS) if ($('eq_ch' + ch) && $('eq_ch' + ch).checked) m |= 1 << (ch - 1);
   return m;
 }
-// completa: NC3000 Pro con firmware BANNED v16 · base: tutti gli altri (scariche normali di fila)
-function eqFull() { return currentModel !== 'octa' && fwVer >= 16; }
+// completa: NC3000 Pro con firmware BANNED v16 o Octa con firmware BANNED · base: tutti gli altri (scariche normali di fila)
+function eqFull() { return currentModel === 'octa' ? octaFwVer >= 1 : fwVer >= 16; }
 function eqKnown() { return currentModel === 'octa' || fwVer >= 16 || fwKnown; }   // sul Pro si aspetta il riconoscimento del firmware
 function updateEqButtons() {
   try { updateHoldButtons(); renderAr(); renderCal(); renderHold(); } catch (e) { /* ignora */ }
@@ -2328,7 +2370,7 @@ function updateEqButtons() {
     : !eqKnown() ? 'Riconosco il firmware…'
     : full ? ''
     : anyBase ? $('eqHint').textContent
-    : 'Versione base' + (currentModel === 'octa' ? '' : ' (senza firmware BANNED v16)') + ': tre scariche a 2,5 A, 1,0 A e 0,5 A fino al cut-off, senza HOLD. L\'app deve restare collegata.';
+    : 'Versione base' + (currentModel === 'octa' ? ' (senza firmware BANNED per l\'Octa)' : ' (senza firmware BANNED v16)') + ': tre scariche a 2,5 A, 1,0 A e 0,5 A fino al cut-off, senza HOLD. L\'app deve restare collegata.';
 }
 function eqParams() {
   const cut = Number(String($('eq_cut').value).replace(',', '.'));
@@ -2344,12 +2386,40 @@ function eqSend(mask, mv, hours, label) {
 // un'uscita con un programma completato va liberata (0xFE) prima dell'equalizzazione: restituisce le uscite liberate
 function eqFreeDone(mask) {
   const freed = [];
-  for (let ch = 1; ch <= 4; ch++) {
+  for (const ch of CHANNELS) {
     if (!(mask & (1 << (ch - 1)))) continue;
     const st = latest[ch];
     if (st && (st.stato === 5 || st.stato === 6)) { sendSafe(CMD_STOP, [slotByte(ch)], '0xFE CH' + ch + ' (libera l\'uscita)'); freed.push(ch); }
   }
   return freed;
+}
+// Octa BANNED: arma l'uscita col suo cut-off (0xC8), poi la avvia nel modo 4: il firmware fa Equalizza al posto di Race Hold
+let noArUntil = {};          // uscita -> ms: avvii che la ripartenza non deve ricordare
+function eqOctaParams(ch) {
+  return Object.assign(readParams(), { model: 4, position: ch, chargeE: 1000, dischargeE: maxDischargeMa(), capacity: 5000,
+                                       inStopVoltage: 1450, inMaxbostCapacity: 300, chargeRestTime: 0, detalV: 5, truboMode: 0 });
+}
+function eqOctaStart(q, m) {
+  const chs = CHANNELS.filter(c => m & (1 << (c - 1))), errs = [];
+  for (const ch of chs) {
+    const st = latest[ch];
+    if (!st || st.stato === 0) errs.push('CH' + ch + ' senza pila');
+    else if (st.stato >= 2 && st.stato <= 4) errs.push('CH' + ch + ' ha un programma in corso');
+  }
+  if (errs.length) { $('eqHint').textContent = 'Controlla: ' + errs.join('; ') + '.'; return; }
+  saveEqFields();
+  let ok = true;
+  for (const ch of chs) {
+    cancelRepeat(ch);
+    const mv = Math.max(800, Math.min(1000, q.mv - calOf(ch)));   // il firmware legge la tensione senza taratura
+    if (!eqSend(1 << (ch - 1), mv, q.hours, 'CH' + ch)) { ok = false; continue; }
+    noArUntil[ch] = Date.now() + 5000;
+    if (!startOn(ch, Array.from(buildSettings(eqOctaParams(ch))), '0x94 CH' + ch + ' (equalizza, modo 4)')) ok = false;
+  }
+  if (ok) {
+    $('eqHint').textContent = 'Avviata: cut-off ' + (q.mv / 1000).toFixed(2).replace('.', ',') + ' V sotto carico, al massimo ' + q.hours + (q.hours === 1 ? ' ora.' : ' ore.');
+    addLog('Equalizzazione Octa avviata: cut-off ' + q.mv + ' mV, massimo ' + q.hours + ' h, uscite ' + chs.join(', '));
+  }
 }
 function eqStart() {
   if (!eqFull()) { eqbStart(); return; }
@@ -2357,6 +2427,7 @@ function eqStart() {
   const m = eqMask();
   if (!m) q.errs.push('scegli almeno un\'uscita');
   if (q.errs.length) { $('eqHint').textContent = 'Controlla: ' + q.errs.join(', ') + '.'; return; }
+  if (currentModel === 'octa') { eqOctaStart(q, m); return; }
   saveEqFields();
   // il firmware legge la tensione senza taratura: un comando per uscita, col cut-off corretto
   const send = () => [1, 2, 3, 4].filter(c => m & (1 << (c - 1)))
@@ -2370,6 +2441,13 @@ function eqStart() {
 }
 function eqStop() {
   if (!eqFull()) { eqbStop(); return; }
+  if (currentModel === 'octa') {
+    const m = eqMask() || 255;
+    sendSafe(CMD_EQ, [2, m, 0, 0, 0], '0xC8 disarma');
+    for (const ch of CHANNELS) if ((m & (1 << (ch - 1))) && eqState[ch] >= 1 && eqState[ch] <= 3) stopChannel(ch);
+    $('eqHint').textContent = 'Stop inviato.';
+    return;
+  }
   const m = eqMask() || 15;
   if (sendSafe(CMD_EQ, [0, m, 0, 0, 0], '0xC8 ferma') !== null) $('eqHint').textContent = 'Stop inviato.';
 }
@@ -3873,6 +3951,7 @@ const ERR_LABEL = { 1: 'alimentazione troppo bassa', 2: 'alimentazione troppo al
   9: 'contatto interrotto', 10: 'tipo di pila errato', 11: 'sovraccarico', 12: 'polarità invertita', 13: 'pila già carica' };
 function errText(code) { return ERR_LABEL[code] || ('errore ' + code); }
 const MODE_LABEL = { 0: 'Carica', 1: 'Scarica', 2: 'Attivazione', 3: 'Ciclo', 4: 'MaxBoost', 5: 'Turbo' };
+function modeLabel(m) { return m === 4 && currentModel === 'octa' && octaFwVer ? 'Race Hold' : MODE_LABEL[m]; }
 function renderLatest() {
   if (featOn('cal')) try { renderCal(); } catch (e) { /* ignora */ }
   const box = $('latest');
@@ -3909,7 +3988,7 @@ function cardContent(ch, rLimit, num) {
     const lvl = Math.max(4, Math.min(100, Math.round((V - 0.9) / 0.7 * 100)));   // 0,9 V vuota · 1,6 V piena
     const idle = s.stato < 2;                      // pila inserita, nessun programma in corso
     const stato = paused[ch] && idle ? 'in pausa' : idle ? (s.stato === 1 ? 'pronta' : 'inserita') : (STATO_LABEL[s.stato] || ('stato ' + s.stato));
-    const modo = MODE_LABEL[s.modo] || ('modo ' + s.modo);
+    const modo = modeLabel(s.modo) || ('modo ' + s.modo);
     const tc = tempOf(s);
     const eq = eqActive(ch) ? eqLive(ch, s.t) : null;   // equalizzazione in corso (v16)
     const eqDone = eqInfo[ch] && eqInfo[ch].removed && eqState[ch] >= 4 ? eqInfo[ch] : null;
@@ -4409,7 +4488,7 @@ function handleStatusFrame(f) {
   }
   const lines = slots.map(s => {
     const stato = STATO_LABEL[s.stato] || ('stato ' + s.stato);
-    const modo = MODE_LABEL[s.modo] || ('modo ' + s.modo);
+    const modo = modeLabel(s.modo) || ('modo ' + s.modo);
     return 'CH' + s.ch + '  ' + (s.mV / 1000).toFixed(3) + ' V  ' + (s.mA / 1000).toFixed(2) + ' A  R ' + s.ir +
            ' mΩ  ' + stato + ' · ' + modo + (s.err ? '  ' + errText(s.err) : '');
   });
@@ -4683,15 +4762,22 @@ function validateFirmware(buf){
   const n=buf.length, errs=[], warn=[];
   const dv=new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
   if(n < 150*1024 || n > 400*1024) errs.push('Dimensione fuori range (150–400 KB): '+n+' byte');
-  let sp=null, reset=null;
+  let sp=null, reset=null, kind=null;
   if(n>=8){
     sp=u32le(dv,0); reset=u32le(dv,4);
-    if(!(sp>=0x20000000 && sp<0x20040000)) errs.push('Stack pointer non valido: 0x'+sp.toString(16));
-    if(!((reset&1)===1 && reset>=0x0800c000 && reset < 0x0800c000+n)) errs.push('Reset vector non valido: 0x'+(reset>>>0).toString(16));
+    // NC3000 Pro: immagine a 0x0800C000 · NC3000 Octa: immagine a 0xE000, RAM da 0x1FFF8000
+    const pro = sp>=0x20000000 && sp<0x20040000 && (reset&1)===1 && reset>=0x0800c000 && reset < 0x0800c000+n;
+    const octa = sp>=0x1fff8000 && sp<0x20030000 && (reset&1)===1 && reset>=0xe000 && reset < 0xe000+n;
+    kind = pro ? 'pro' : octa ? 'octa' : null;
+    if(!kind){
+      if(!(sp>=0x1fff8000 && sp<0x20040000)) errs.push('Stack pointer non valido: 0x'+sp.toString(16));
+      errs.push('Reset vector non valido: 0x'+(reset>>>0).toString(16)+' (né Pro né Octa)');
+    }
   } else errs.push('File troppo piccolo');
   const sum=computeSum(buf);
   if(n===305228 && sum===27758290) warn.push('Corrisponde al firmware ufficiale 2.56 (305.228 byte).');
-  return { ok:errs.length===0, errs, warn, size:n, sum, sp, reset };
+  if(n===233148 && sum===23629685) warn.push('Corrisponde al firmware ufficiale dell\'Octa V1.40 (233.148 byte).');
+  return { ok:errs.length===0, errs, warn, size:n, sum, sp, reset, kind };
 }
 
 /* ---------------------------------------------------------------------------
@@ -5027,7 +5113,7 @@ function fwOpen() {
   syncHeaderHeight();
   if (typeof window.scrollTo === 'function') window.scrollTo(0, 0);
   // in attesa di Riprendi ma il caricatore ha risposto come app normale: non è nel bootloader
-  if (fw.session === 'pending' && isLinked() && lastInfoAt > fw.pendingSince && lastInfo && lastInfo.code === '100209') {
+  if (fw.session === 'pending' && isLinked() && lastInfoAt > fw.pendingSince && lastInfo && (lastInfo.code === '100209' || lastInfo.code === '100228')) {
     fw.session = 'idle'; fw.preparedOnce = false; fw.msg = ''; fw.phase = '';
   }
   if (fw.session === 'pending') { fw.dev = 'pending'; fwRender(); return; }
@@ -5060,7 +5146,6 @@ async function fwAttach() {
   fw.msg = ''; fw.msgKind = '';
   if (!isLinked()) fw.dev = 'off';
   else if (detecting) fw.dev = 'detecting';
-  else if (currentModel === 'octa') fw.dev = 'octa';
   else if (race) fw.dev = 'race';
   else if (histBusy) fw.dev = 'hist';
   else if (fwActiveSlots().length) fw.dev = 'active';
@@ -5085,8 +5170,8 @@ async function fwAttach() {
     const id = await fw.flasher.identify();
     if (fw.session !== 'attached') return;
     fw.model = id.model;
-    if (id.model !== '100209') {
-      fwLog('⚠️ Modello ' + id.model + ' ≠ 100209: l\'aggiornamento è solo per NC3000 Pro. Mi fermo.');
+    if (id.model !== '100209' && id.model !== '100228') {
+      fwLog('⚠️ Modello ' + id.model + ': l\'aggiornamento è solo per NC3000 Pro (100209) e Octa (100228). Mi fermo.');
       fw.dev = 'wrong';
       fwDetach(true);
       fwRender();
@@ -5131,9 +5216,26 @@ async function fwPickFile(ev) {
   fwSetFile(f.name, new Uint8Array(await f.arrayBuffer()));
 }
 // ---- logo all'avvio (firmware BANNED): 160x128 RGB565 little-endian a 0x08056900, intestazione «NCSP» a 0x08056850
-const LOGO_HDR = 0x08056850 - 0x0800C000, LOGO_OFF = 0x08056900 - 0x0800C000, LOGO_W = 160, LOGO_H = 128;
+const LOGO_W = 160, LOGO_H = 128;
+// intestazione "NCSP": Pro a 0x4A850 (immagine a 0x4A900), Octa a 0x3C000 (immagine dove dice l'intestazione)
+const LOGO_PLACES = [{ hdr: 0x08056850 - 0x0800C000, base: 0x0800C000 }, { hdr: 0x3C000, base: 0xE000 }];
+let LOGO_OFF = 0x08056900 - 0x0800C000;
+function fwLogoPlace(b) {
+  if (!b) return null;
+  for (const pl of LOGO_PLACES) {
+    const h = pl.hdr;
+    if (b.length < h + 20 || b[h] !== 0x4E || b[h + 1] !== 0x43 || b[h + 2] !== 0x53 || b[h + 3] !== 0x50) continue;
+    const addr = (b[h + 12] | (b[h + 13] << 8) | (b[h + 14] << 16) | (b[h + 15] << 24)) >>> 0;
+    const off = addr - pl.base;
+    if (off > 0 && off + LOGO_W * LOGO_H * 2 <= b.length) return off;
+  }
+  return null;
+}
 function fwHasLogo(b) {
-  return b && b.length >= LOGO_OFF + LOGO_W * LOGO_H * 2 && b[LOGO_HDR] === 0x4E && b[LOGO_HDR + 1] === 0x43 && b[LOGO_HDR + 2] === 0x53 && b[LOGO_HDR + 3] === 0x50;
+  const off = fwLogoPlace(b);
+  if (off === null) return false;
+  LOGO_OFF = off;
+  return true;
 }
 function fwDrawLogo(b) {
   const cv = $('fwLogoCv'), ctx = cv.getContext('2d'), im = ctx.createImageData(LOGO_W, LOGO_H);
@@ -5179,13 +5281,16 @@ function fwSetFile(name, bytes, fromLogo) {
   if (!fromLogo) { fw.base = bytes; fw.baseName = name; fw.logoImg = null; }
   const chk = FWU.validateFirmware(bytes);
   fw.file = bytes; fw.check = chk; fw.fileName = name;
-  fw.official = bytes.length === FW_OFFICIAL.size && chk.sum === FW_OFFICIAL.sum;
-  let h = fwKv('Nome', name) + fwKv('Dimensione', bytes.length.toLocaleString('it-IT') + ' byte') +
+  fw.official = (bytes.length === FW_OFFICIAL.size && chk.sum === FW_OFFICIAL.sum) || (bytes.length === 233148 && chk.sum === 23629685);
+  let h = fwKv('Nome', name) + (chk.kind ? fwKv('Per', chk.kind === 'octa' ? 'NC3000 Octa' : 'NC3000 Pro') : '') +
+          fwKv('Dimensione', bytes.length.toLocaleString('it-IT') + ' byte') +
           fwKv('Somma (32 bit)', chk.sum.toLocaleString('it-IT'));
   if (chk.sp != null) h += fwKv('Stack / reset', '0x' + chk.sp.toString(16) + ' / 0x' + (chk.reset >>> 0).toString(16));
   h += chk.ok ? fwKv('Controllo', 'valido', 'is-ok') : fwKv('Controllo', 'non valido', 'is-bad');
   for (const w of chk.warn) h += '<p class="hint">' + esc(w) + '</p>';
   for (const er of chk.errs) h += '<p class="hint is-bad">' + esc(er) + '</p>';
+  if (chk.ok && fwKindWrong()) h += '<p class="hint is-bad">' + esc(fwKindMsg()) + '</p>';
+  if (chk.ok && chk.kind === 'octa') h += '<p class="hint is-bad">Octa: l\'installazione dall\'app non è ancora stata provata su un caricatore vero. Se si blocca, spegni l\'Octa, riaccendilo tenendo premuto Port e riprova (anche con il firmware originale).</p>';
   $('fwFileInfo').innerHTML = h;
   $('fwFileLbl').textContent = 'Cambia file';
   $('fwLogo').hidden = !fwHasLogo(bytes) || !chk.ok;
@@ -5195,17 +5300,28 @@ function fwSetFile(name, bytes, fromLogo) {
   fwRender();
 }
 
+// il file è per l'altro modello?
+function fwKindWrong() {
+  const k = fw.check && fw.check.kind;
+  const m = fw.model === '100228' ? 'octa' : fw.model === '100209' ? 'pro' : null;
+  return !!(k && m && k !== m);
+}
+function fwKindMsg() {
+  return 'Questo file è per l\'NC3000 ' + (fw.check.kind === 'octa' ? 'Octa' : 'Pro') + ', ma il caricatore collegato è un NC3000 ' + (fw.model === '100228' ? 'Octa' : 'Pro') + ': non lo scrivo.';
+}
 // ---- scrittura ----
 async function fwFlash(resume) {
   if (fw.busy) return;
   const fl = fw.flasher;
   if (!fw.check || !fw.check.ok) { fwLog('File non valido, non procedo.'); return; }
+  if (fwKindWrong()) { fwLog('⚠️ ' + fwKindMsg()); return; }
   if (!fl || !fl.id) return;
   if (resume) {
     if (fw.session !== 'pending' || !fw.preparedOnce) return;
   } else {
     if (fw.session !== 'attached' || fw.dev !== 'ready' || fw.dlen !== 196 || !$('fwConfirm').checked) return;
     if (!confirm('Sto per scrivere il firmware sul caricatore. Pile tolte e nessuna uscita attiva?')) return;
+    if (fw.model === '100228' && !confirm('NC3000 Octa: l\'aggiornamento dall\'app non è ancora stato provato. Se si blocca, spegni l\'Octa, riaccendilo tenendo premuto Port e riprova. Procedo?')) return;
   }
   const wasPrepared = fw.preparedOnce;
   fw.busy = true;
@@ -5227,7 +5343,7 @@ async function fwFlash(resume) {
     fwProgress(fw.total || 1, fw.total || 1);
     fw.phase = 'ok';
     let note = '';
-    if (fw.official) {
+    if (fw.official && fw.model !== '100228') {
       if (proFirmware !== 'orig') setFirmware('orig');
       note = ' Nel Monitor il firmware è impostato su «originale».';
     } else {
@@ -5281,6 +5397,7 @@ function fwStartHint(ready, fileOk) {
   if (!ready) return 'Prima il caricatore deve risultare collegato (passo 1).';
   if (!fw.check) return 'Scegli il file del firmware (passo 2).';
   if (!fileOk) return 'Il file non ha passato i controlli: scegline un altro.';
+  if (fwKindWrong()) return fwKindMsg();
   if (!$('fwConfirm').checked) return 'Togli le pile, poi spunta la conferma.';
   return 'Ci vogliono alcuni minuti: tieni il telefono vicino al caricatore e l\'app aperta.';
 }
@@ -5296,7 +5413,7 @@ function fwRender() {
     ready:     fw.dlen === 196 ? ['collegato', 'go', 'Le letture del Monitor restano in pausa finché sei in questa pagina.']
                                : ['non compatibile', 'bad', 'Il bootloader usa pacchetti da 16 byte: questa versione non è supportata, non proseguo.'],
     octa:      ['non compatibile', 'bad', 'È un NC3000 Octa: l\'aggiornamento da qui è solo per l\'NC3000 Pro.'],
-    wrong:     ['non compatibile', 'bad', 'Modello ' + fw.model + ': l\'aggiornamento è solo per l\'NC3000 Pro (100209).'],
+    wrong:     ['non compatibile', 'bad', 'Modello ' + fw.model + ': l\'aggiornamento è solo per NC3000 Pro (100209) e Octa (100228).'],
     race:      ['occupato', 'bad', 'Gara in corso: aspetta che finisca, poi premi «Ricontrolla».'],
     hist:      ['occupato', 'busy', 'Sto scaricando lo storico delle uscite: riprovo da solo appena finisce.'],
     active:    ['uscite attive', 'bad', 'Uscite attive: ' + (act || '—') + '. Fermale dal Programma o aspetta che finiscano, poi premi «Ricontrolla».'],
@@ -5311,7 +5428,7 @@ function fwRender() {
   p.className = 'fwpill' + (kind ? ' ' + kind : '');
   let rows = '';
   if (id && ['ready', 'pending', 'done'].includes(fw.dev)) {
-    rows = fwKv('Modello', id.model + ' · NC3000 Pro') +
+    rows = fwKv('Modello', id.model + (id.model === '100228' ? ' · NC3000 Octa (installazione da provare)' : ' · NC3000 Pro')) +
            fwKv(fw.dev === 'done' ? 'Firmware di prima' : 'Firmware installato', id.major + '.' + id.minor + ' · hw ' + id.hw) +
            fwKv('Pacchetti dati', fw.dlen + ' byte');
   }
@@ -5338,7 +5455,7 @@ function fwRender() {
   $('fwProg').classList.toggle('is-bad', !fw.busy && fw.msgKind === 'bad');
   $('fwConfirmRow').style.display = idle ? '' : 'none';
   $('fwStartRow').style.display = idle ? '' : 'none';
-  $('fwStart').disabled = !(ready && fileOk && $('fwConfirm').checked);
+  $('fwStart').disabled = !(ready && fileOk && !fwKindWrong() && $('fwConfirm').checked);
   $('fwResumeRow').hidden = !(fw.session === 'pending' && !fw.busy);
   $('fwResume').disabled = !(fileOk && fw.flasher && fw.flasher.id && fw.preparedOnce);
   const msg = $('fwMsg');
@@ -6141,7 +6258,7 @@ function arModel() { return (ar[currentModel] = ar[currentModel] || { on: {}, la
 function saveAr() { writeJSON(AR_KEY, ar); }
 // ricorda l'ultimo programma avviato dall'uscita (non la prova gara né l'equalizzazione base)
 function arRecord(ch, blob, holdMv, showMv) {
-  if (race || (eqb[ch] && eqb[ch].state !== 'done')) return;
+  if (race || (eqb[ch] && eqb[ch].state !== 'done') || (noArUntil[ch] && Date.now() < noArUntil[ch])) return;
   arModel().last[ch] = { blob: Array.from(blob), hold: holdMv || 0, show: showMv || 0, at: Date.now() };
   saveAr(); renderAr();
 }
@@ -6149,7 +6266,7 @@ function arDescribe(l) {
   if (!l || !l.blob) return 'nessun programma ancora';
   const b = l.blob, ma = (b[2] << 8) | b[3], dma = (b[4] << 8) | b[5];
   if (l.hold) return 'Mantieni ' + ((l.show || l.hold) / 1000).toFixed(2).replace('.', ',') + ' V, max ' + ampTxt(ma);
-  return (MODE_LABEL[b[1]] || 'programma') + ' ' + (b[1] === 1 ? ampTxt(dma) : ampTxt(ma));
+  return (b[1] === 4 && currentModel === 'octa' ? 'Race Hold ' + (((b[8] << 8) | b[9]) / 1000).toFixed(2).replace('.', ',') + ' V, max' : (MODE_LABEL[b[1]] || 'programma')) + ' ' + (b[1] === 1 ? ampTxt(dma) : ampTxt(ma));
 }
 function renderAr() {
   const box = $('arRows');
@@ -6191,9 +6308,9 @@ function arCheck(s) {
 
 /* ===================== MANTIENI A TENSIONE (firmware BANNED v17) ===================== */
 const HOLD_ST = { 1: 'carica verso il target', 2: 'al target', 3: 'sopra il target', 4: 'in partenza' };
-function holdOk() { return currentModel !== 'octa' && fwVer >= 17; }
+function holdOk() { return currentModel === 'octa' ? octaFwVer >= 1 : fwVer >= 17; }
 function saveHold() { writeJSON(HOLD_KEY, holdUi); }
-function holdChans() { return [1, 2, 3, 4].filter(ch => $('hold_ch' + ch) && $('hold_ch' + ch).checked); }
+function holdChans() { return CHANNELS.filter(ch => $('hold_ch' + ch) && $('hold_ch' + ch).checked); }
 function updateHoldButtons() {
   const ok = isLinked() && holdOk();
   if (!$('btnHoldStart')) return;
@@ -6201,11 +6318,17 @@ function updateHoldButtons() {
   $('btnHoldStop').disabled = !(isLinked() && Object.keys(holdUi).length);
   const h = $('holdHint'), mine = /^(Connetti|Solo per|Serve il)/.test(h.textContent);
   if (!ok) h.textContent = !isLinked() ? 'Connetti prima il caricabatterie.'
-      : currentModel === 'octa' ? 'Solo per NC3000 Pro con firmware BANNED v17.'
+      : currentModel === 'octa' ? 'Serve il firmware BANNED per l\'Octa: installalo dalla pagina del firmware.'
       : 'Serve il firmware BANNED v17: aggiornalo dalla pagina del firmware.';
   else if (mine) h.textContent = '';
 }
+// Octa BANNED: Mantieni = Race Hold (modo 4). Il timer conta dal bip di «pronta»; Ready 150 mA
+function holdParamsOcta(ch, mv, ma, min) {
+  return Object.assign(readParams(), { model: 4, position: ch, chargeE: ma, dischargeE: 1000, capacity: 5000,
+    inStopVoltage: mv, inMaxbostCapacity: 150, chargeRestTime: min, detalV: 5, truboMode: 0 });
+}
 function holdParams(ch, mv, ma, min) {
+  if (currentModel === 'octa') return holdParamsOcta(ch, mv, ma, min);
   return Object.assign(readParams(), { model: 0, position: ch, chargeE: ma, capacity: LIMITS.capacity[1],
     inStopVoltage: LIMITS.inStopVoltage[1], track: 0, restartVolt: 0, inTimeProtect: min });
 }
@@ -6214,7 +6337,8 @@ function holdStart() {
   const ma = Math.round(Number(String($('hold_a').value).replace(',', '.')) * 1000);
   const min = Math.round(Number($('hold_min').value));
   const chs = holdChans(), errs = [];
-  if (!(v >= 1.2 && v <= 1.6)) errs.push('target fra 1,20 e 1,60 V');
+  const vMin = currentModel === 'octa' ? 1.25 : 1.2;
+  if (!(v >= vMin && v <= 1.6)) errs.push('target fra ' + vMin.toFixed(2).replace('.', ',') + ' e 1,60 V');
   if (!(ma >= 200 && ma <= maxChargeMa())) errs.push('corrente fra 0,20 e ' + ampTxt(maxChargeMa()));
   if (!(min >= 10 && min <= 120)) errs.push('timer fra 10 e 120 minuti');
   if (!chs.length) errs.push('scegli almeno un\'uscita');
@@ -6224,13 +6348,18 @@ function holdStart() {
     else if (st.stato >= 2 && st.stato <= 4) errs.push('CH' + ch + ' ha un programma in corso');
   }
   // il controllo «timer abbastanza lungo per la Capacità» non vale qui: il timer breve è voluto
-  if (!errs.length) for (const e of validateDetailed(holdParams(chs[0], 1450, ma, min))) if (e.k !== 'inTimeProtect') errs.push(e.label + ': ' + e.msg);
+  if (!errs.length && currentModel !== 'octa') for (const e of validateDetailed(holdParams(chs[0], 1450, ma, min))) if (e.k !== 'inTimeProtect') errs.push(e.label + ': ' + e.msg);
   if (errs.length) { $('holdHint').textContent = 'Controlla: ' + errs.join('; ') + '.'; return; }
   if (v >= 1.5 && !confirm('Target ' + v.toFixed(2).replace('.', ',') + ' V: una pila piena si scalda. Timer ' + min + ' min. Avvio?')) return;
   writeJSON('nc3000_holdf_v1', { v: $('hold_v').value, a: $('hold_a').value, min: $('hold_min').value });
   for (const ch of chs) {
     cancelRepeat(ch);
-    const mv = Math.max(1200, Math.min(1600, Math.round(v * 1000) - calOf(ch)));   // il firmware legge la tensione senza taratura
+    const mv = Math.max(currentModel === 'octa' ? 1250 : 1200, Math.min(1600, Math.round(v * 1000) - calOf(ch)));   // il firmware legge la tensione senza taratura
+    if (currentModel === 'octa') {
+      const blob = Array.from(buildSettings(holdParamsOcta(ch, mv, ma, min)));
+      if (startOn(ch, blob, '0x94 CH' + ch + ' (Race Hold ' + mv + ' mV)')) holdUi[ch] = { mv: Math.round(v * 1000), at: Date.now() };
+      continue;
+    }
     sendSafe(CMD_CV, [1, 1 << (ch - 1), mv >> 8, mv & 255], '0xCA arma CH' + ch + ' a ' + mv + ' mV');
     const blob = Array.from(buildSettings(holdParams(ch, mv, ma, min)));
     if (startOn(ch, blob, '0x94 CH' + ch + ' (Mantieni ' + mv + ' mV)')) {
@@ -6248,12 +6377,12 @@ function holdStop() {
   const chs = Object.keys(holdUi).map(Number);
   if (!chs.length) return;
   const m = chs.reduce((a, c) => a | (1 << (c - 1)), 0);
-  sendSafe(CMD_CV, [2, m, 0, 0], '0xCA disarma');
+  if (currentModel !== 'octa') sendSafe(CMD_CV, [2, m, 0, 0], '0xCA disarma');
   for (const ch of chs) { stopChannel(ch); delete holdUi[ch]; }
   saveHold(); renderHold(); updateHoldButtons();
   $('holdHint').textContent = 'Fermato.';
 }
-function holdPoll() { if (isLinked() && holdOk() && Object.keys(holdUi).length) sendSafe(CMD_CV, [0, 15, 0, 0], '0xCA stato'); }
+function holdPoll() { if (isLinked() && currentModel !== 'octa' && holdOk() && Object.keys(holdUi).length) sendSafe(CMD_CV, [0, 15, 0, 0], '0xCA stato'); }
 setInterval(holdPoll, 3000);
 function handleHoldFrame(f) {
   if (f.length < 37) return;
@@ -6270,20 +6399,42 @@ function handleHoldFrame(f) {
   if (changed) { saveHold(); updateHoldButtons(); }
   renderHold();
 }
+// Octa: lo stato viene dalla lettura 0x9A (modo 4 = Race Hold)
+function holdTextOcta(ch, u) {
+  const s = latest[ch], v = 'Mantieni ' + (u.mv / 1000).toFixed(2).replace('.', ',') + ' V';
+  if (!s || s.modo !== 4) return v;
+  const ph = s.stato === 2 ? 'carica verso il target' : s.stato === 3 ? 'scarica verso il target' : (s.stato === 5 || s.stato === 6) ? 'pronta, mantenimento' : '';
+  return v + (ph ? ' · ' + ph : '') + (s.mA ? ' · ' + ampTxt(s.mA) : '');
+}
 function holdText(ch) {
   const h = holdInfo[ch], u = holdUi[ch];
   if (!u) return '';
+  if (currentModel === 'octa') return holdTextOcta(ch, u);
   if (!h || !h.arm) return 'Mantieni ' + (u.mv / 1000).toFixed(2).replace('.', ',') + ' V';
   return 'Mantieni ' + (u.mv / 1000).toFixed(2).replace('.', ',') + ' V · ' + (h.hot ? 'troppo calda, al minimo' : (HOLD_ST[h.st] || 'stato ' + h.st)) +
          (h.st >= 1 && h.st <= 3 ? ' · ' + ampTxt(h.ma) : '');
 }
 function renderHold() {
-  for (const ch of [1, 2, 3, 4]) { const el = $('hold_st' + ch); if (el) el.textContent = holdText(ch); }
+  const hb = $('holdBox'); if (hb) hb.classList.toggle('octa', currentModel === 'octa');
+  if (currentModel === 'octa') {         // Octa: uscita tornata vuota o pronta da tempo = Mantieni finito
+    let ch2 = false;
+    for (const ch of Object.keys(holdUi).map(Number)) {
+      const s = latest[ch];
+      if (s && (s.stato === 0 || s.stato === 1) && Date.now() - holdUi[ch].at > 20000) { delete holdUi[ch]; ch2 = true; }
+    }
+    if (ch2) saveHold();
+  }
+  for (const ch of CHANNELS) { const el = $('hold_st' + ch); if (el) el.textContent = holdText(ch); }
 }
 // fine della carica di un'uscita in Mantieni (da checkCycleEnd): true se era in Mantieni
 function holdOnEnd(s) {
   const u = holdUi[s.ch];
   if (!u) return false;
+  if (currentModel === 'octa' && !s.err) {    // Race Hold: «pronta» al target, poi mantiene
+    const txt = 'Mantieni: pila pronta a ' + (u.mv / 1000).toFixed(2).replace('.', ',') + ' V, la tengo lì';
+    addLog('CH' + s.ch + ': ' + txt);
+    return true;
+  }
   delete holdUi[s.ch]; saveHold(); renderHold(); updateHoldButtons();
   const why = s.err === 5 ? 'timer scaduto' : s.err ? errText(s.err) : 'finito';
   const txt = 'Mantieni finito: ' + why + ' · ' + (s.mV / 1000).toFixed(3).replace('.', ',') + ' V';
