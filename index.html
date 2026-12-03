@@ -364,6 +364,13 @@
   .menu details.adv .inner > .btns:first-child, .menu details.adv .inner > .group:first-child { margin-top: 0; }
   .menu #log { height: 42vh; }
   .menu-foot { margin: 18px 2px 0; font-size: 12px; color: var(--ink3); text-align: center; }
+  /* caffè facoltativo, in fondo alle impostazioni */
+  .tip { margin: 22px 0 0; padding: 14px 16px 16px; background: var(--panel); border: 1px solid var(--rule); border-radius: var(--radius); }
+  .tip > b { display: block; font: 700 16px/1.2 var(--display); letter-spacing: .01em; color: var(--ink); }
+  .tip > p { margin: 5px 0 12px; font-size: 13px; line-height: 1.45; color: var(--ink3); }
+  .tip-btn { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 48px; padding: 12px 16px; text-decoration: none; }
+  .tip-btn svg { width: 21px; height: 21px; flex: none; }
+  .tip-btn small { font: 500 13px var(--body); color: var(--ink3); margin-left: 4px; }
   body.menu-open { overflow: hidden; }
 
   /* avvio animato col logo */
@@ -566,6 +573,11 @@
     <pre id="statusOut" class="hint" style="white-space:pre-wrap;word-break:break-all;font-size:11.5px"></pre>
       </div>
     </details>
+    <div class="tip">
+      <b>Ti piace l'app?</b>
+      <p>È gratuita per tutti. Se ti è utile e ti va, offrimi un caffè: nessun obbligo, grazie comunque!</p>
+      <a class="btn ghost tip-btn" id="btnTip" href="https://www.paypal.me/Imperiali" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9z"/><path d="M16 10.5h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3.5c-.6.8.6 1.7 0 2.5M11.5 3.5c-.6.8.6 1.7 0 2.5"/></svg><span>Offrimi un caffè <small>con PayPal</small></span></a>
+    </div>
     <p class="menu-foot">App non ufficiale, non affiliata a SkyRC</p>
   </div>
 </div>
@@ -708,7 +720,7 @@
       </div>
       <div class="inner">
         <div class="btns two"><button id="btnEqStart" class="btn" disabled>Avvia equalizzazione</button><button id="btnEqStop" class="btn danger" disabled>Ferma</button></div>
-        <p class="hint">Fa come le basette equalizzatrici. VERSIONE COMPLETA (NC3000 Pro con firmware BANNED v16): scarica la pila senza pause finché, sotto carico, resta sopra il cut-off. Poi passa in HOLD: ogni secondo riaccende il carico e lo stacca appena la pila scende sotto il cut-off, così finisce di svuotarla piano piano. Scrive «pronta» quando in 5 minuti toglie meno di 10 mAh, e resta in HOLD finché non togli la pila, premi un tasto, la fermi o avvii una carica. Il carico è quello di scarica del caricatore: circa 2,8 A con la pila carica, meno quando si svuota. Sopra 45 °C si mette in pausa e riparte sotto 40 °C; sopra 55 °C si ferma. VERSIONE BASE (firmware originale o Octa): tre scariche normali del caricabatterie di fila, a 2,5 A, 1,0 A e 0,5 A, tutte fino al cut-off (da 0,90 V), con un minuto di pausa fra l'una e l'altra: ogni scarica toglie quello che la pila non riusciva a dare alla corrente più alta. Manca il HOLD, quindi alla fine la pila risale un po'; l'app deve restare collegata per far partire le scariche. AVVERTENZE: solo pile NiMH, una per vano; non scendere sotto 0,80 V; non lasciarla incustodita per ore; dopo l'equalizzazione ricarica le pile prima di metterle via, perché una NiMH lasciata vuota per settimane si rovina.</p>
+        <p class="hint">Fa come le basette equalizzatrici. VERSIONE COMPLETA (NC3000 Pro con firmware BANNED v16): scarica la pila senza pause finché, sotto carico, resta sopra il cut-off. Poi passa in HOLD: ogni secondo riaccende il carico e lo stacca appena la pila scende sotto il cut-off, così finisce di svuotarla piano piano. Scrive «pronta» quando in 5 minuti toglie meno di 10 mAh, e resta in HOLD finché non togli la pila, premi un tasto, la fermi o avvii una carica. Il carico è quello di scarica del caricatore: circa 2,8 A con la pila carica, meno quando si svuota. Sopra 45 °C si mette in pausa e riparte sotto 40 °C; sopra 55 °C si ferma. Col firmware v18 si ferma da sola anche se il carico non scarica davvero la pila (corrente sotto 0,1 A o tensione che non cala), se trova la carica accesa insieme al carico o se il conteggio supera 4000 mAh: il motivo compare sotto il canale. VERSIONE BASE (firmware originale o Octa): tre scariche normali del caricabatterie di fila, a 2,5 A, 1,0 A e 0,5 A, tutte fino al cut-off (da 0,90 V), con un minuto di pausa fra l'una e l'altra: ogni scarica toglie quello che la pila non riusciva a dare alla corrente più alta. Manca il HOLD, quindi alla fine la pila risale un po'; l'app deve restare collegata per far partire le scariche. AVVERTENZE: solo pile NiMH, una per vano; non scendere sotto 0,80 V; non lasciarla incustodita per ore; dopo l'equalizzazione ricarica le pile prima di metterle via, perché una NiMH lasciata vuota per settimane si rovina.</p>
         <p id="eqHint" class="hint"></p>
       </div>
     </details>
@@ -1099,10 +1111,11 @@ const EQ_FRESH_S = 3;
 function eqLive(ch, t) { const e = eqInfo[ch]; return currentModel !== 'octa' && e && (t === undefined || t - e.t <= EQ_FRESH_S) ? e : null; }   // Octa: corrente vera dal 0x9A
 function eqAvgMa(e) { return Math.round(e.pulse * e.iOn / 1000); }   // ms di carico acceso nell'ultimo secondo x corrente
 function eqActive(ch) { const st = eqState[ch]; return st >= 1 && st <= 3; }
-// firmware v16: 1 scarica continua, 2 HOLD, 3 pronta (HOLD continua), poi i motivi di fine
+// firmware v16: 1 scarica continua, 2 HOLD, 3 pronta (HOLD continua), poi i motivi di fine (12-14 dal firmware v18)
 const EQ_TEXT = { 1: 'scarica', 2: 'HOLD', 3: 'pronta · HOLD', 4: 'fermata: oltre 55 °C', 5: 'fermata: pila tolta',
   6: 'fermata: durata massima', 7: 'fermata: programma avviato', 8: 'fermata dalla app', 9: 'non avviata: uscita occupata, senza pila o in misura',
-  10: 'fermata: tasto premuto', 11: 'non avviata: pila sotto 0,50 V' };
+  10: 'fermata: tasto premuto', 11: 'non avviata: pila sotto 0,50 V',
+  12: 'fermata: il carico non scarica la pila', 13: 'fermata: carica accesa insieme al carico', 14: 'fermata: oltre 4000 mAh tolti, conteggio non credibile' };
 function eqText(ch) { return eqHot[ch] && eqActive(ch) ? 'in pausa: troppo calda' : (EQ_TEXT[eqState[ch]] || ('stato ' + eqState[ch])); }
 const END_REASON_TEXT = { 1: '−ΔV', 2: 'calo prolungato dopo il picco', 3: 'tensione ferma per alcuni minuti', 4: 'tensione massima' };
 function endText(e) { return END_REASON_TEXT[e.reason] + (e.drop ? ' (calo ' + e.drop + ' mV dal picco)' : ''); }
