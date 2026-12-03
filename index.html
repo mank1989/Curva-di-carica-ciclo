@@ -264,6 +264,22 @@
   .metrics small { display: block; font-size: 11.5px; color: var(--ink3); margin-top: 2px; }
   .metrics .hot b { color: var(--stop); }
   .sub { font-size: 12px; color: var(--ink3); margin-top: 11px; padding-top: 9px; border-top: 1px solid var(--rule); }
+  .since { display: flex; align-items: center; gap: 8px; margin: -2px 0 12px; padding: 7px 9px; border-radius: 8px; background: var(--accent-soft); }
+  .since svg { width: 18px; height: 18px; flex: none; color: var(--accent); }
+  .since div { min-width: 0; }
+  .since b { display: block; font: 700 calc(18px * var(--num-scale))/1.05 var(--num); letter-spacing: var(--num-track); color: var(--ink); white-space: nowrap; }
+  .since small { display: block; font-size: 11px; color: var(--ink2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pickt { display: flex; flex-direction: column; min-width: 0; }
+  .sumst { font: 500 13px var(--body); color: var(--ink3); margin-left: 4px; }
+  .sumst.new { color: var(--accent); font-weight: 700; }
+  .news { padding: 12px 0; border-top: 1px solid var(--rule); }
+  .news:first-child { border-top: 0; padding-top: 2px; }
+  .news h4 { margin: 0; font: 700 15px/1.2 var(--display); color: var(--ink); }
+  .news h4 small { font: 500 12.5px var(--body); color: var(--ink3); margin-left: 6px; }
+  .news ul { margin: 6px 0 0; padding-left: 18px; }
+  .news li { font-size: 13px; line-height: 1.45; color: var(--ink2); margin: 3px 0; }
+  .pick .rsince { margin: 2px 0 0; color: var(--ink2); font-variant-numeric: tabular-nums; }
+  .pick .rsince[hidden] { display: none; }
   .badge { font-size: 11px; color: var(--ink2); background: var(--field); border-radius: 6px; padding: 3px 7px; white-space: nowrap; }
   .badge.err { color: var(--stop); background: var(--stop-soft); }
   .hright { display: flex; gap: 6px; align-items: center; min-width: 0; }
@@ -542,6 +558,18 @@
       <button type="button" class="theme-opt" data-theme="box" aria-pressed="false"><span class="swatch"><i style="background:#14161a"></i><i style="background:linear-gradient(180deg,#f3f5f8,#aab0b9)"></i><i style="background:#e3262f"></i></span><b>Box corse</b><small>Dal logo: carbonio, argento, rosso</small></button>
       <button type="button" class="theme-opt" data-theme="pista" aria-pressed="false"><span class="swatch"><i style="background:#ffffff"></i><i style="background:#111827"></i><i style="background:#1d5bd6"></i></span><b>Pista</b><small>Chiaro, si legge al sole</small></button>
     </div>
+    <details class="adv" id="x_readyBox">
+      <summary><span>Avviso dopo la carica <small class="sumst" id="x_readySum"></small></span></summary>
+      <div class="group">
+        <div class="row"><label>Avvisami dopo<small class="hint">dalla fine della carica, su ogni uscita</small></label><div class="val"><input type="number" id="x_readyMin" value="20" min="1" max="600" inputmode="numeric"><span class="unit">min</span></div></div>
+        <div class="row"><label class="pick"><input type="checkbox" id="x_readyNotif"><span class="pickt">Notifica<small class="hint">sul telefono, anche a schermo spento</small></span></label><div class="val"></div></div>
+        <div class="row"><label class="pick"><input type="checkbox" id="x_readyVoice"><span class="pickt">Annuncio vocale<small class="hint" id="x_readyEx">«Uscita 1, 20 minuti dalla fine della carica»</small></span></label><div class="val"></div></div>
+      </div>
+      <div class="inner">
+        <div class="btns"><button type="button" id="x_readyTest" class="btn ghost">Prova avviso</button></div>
+        <p class="hint" id="x_readyHint">Un avviso per uscita, una volta sola dopo ogni carica. Il tempo che passa lo vedi sulla scheda dell'uscita.</p>
+      </div>
+    </details>
     <details class="adv">
       <summary>Registro</summary>
       <div class="inner"><div id="log"></div></div>
@@ -572,6 +600,10 @@
     <pre id="modelOut" class="hint" style="white-space:pre-wrap;word-break:break-all;font-size:12px">Connetti il caricabatterie, poi premi Leggi modello.</pre>
     <pre id="statusOut" class="hint" style="white-space:pre-wrap;word-break:break-all;font-size:11.5px"></pre>
       </div>
+    </details>
+    <details class="adv" id="x_newsBox">
+      <summary><span>Novità <small class="sumst" id="x_newsSum"></small></span></summary>
+      <div class="inner" id="x_news"></div>
     </details>
     <div class="tip">
       <b>Ti piace l'app?</b>
@@ -780,14 +812,14 @@
 
     <div class="group">
       <h3>Uscite e pile</h3>
-      <div class="row"><label class="pick"><input type="checkbox" id="r_ch1" checked><span class="dot" style="--ch:var(--c1)"></span>Uscita 1</label><div class="val"><input type="text" id="r_name1" placeholder="Nome pila"></div></div>
-      <div class="row"><label class="pick"><input type="checkbox" id="r_ch2" checked><span class="dot" style="--ch:var(--c2)"></span>Uscita 2</label><div class="val"><input type="text" id="r_name2" placeholder="Nome pila"></div></div>
-      <div class="row"><label class="pick"><input type="checkbox" id="r_ch3"><span class="dot" style="--ch:var(--c3)"></span>Uscita 3</label><div class="val"><input type="text" id="r_name3" placeholder="Nome pila"></div></div>
-      <div class="row"><label class="pick"><input type="checkbox" id="r_ch4"><span class="dot" style="--ch:var(--c4)"></span>Uscita 4</label><div class="val"><input type="text" id="r_name4" placeholder="Nome pila"></div></div>
-      <div class="row" id="row_ch5" style="display:none"><label class="pick"><input type="checkbox" id="r_ch5"><span class="dot" style="--ch:var(--c5)"></span>Uscita 5</label><div class="val"><input type="text" id="r_name5" placeholder="Nome pila"></div></div>
-      <div class="row" id="row_ch6" style="display:none"><label class="pick"><input type="checkbox" id="r_ch6"><span class="dot" style="--ch:var(--c6)"></span>Uscita 6</label><div class="val"><input type="text" id="r_name6" placeholder="Nome pila"></div></div>
-      <div class="row" id="row_ch7" style="display:none"><label class="pick"><input type="checkbox" id="r_ch7"><span class="dot" style="--ch:var(--c7)"></span>Uscita 7</label><div class="val"><input type="text" id="r_name7" placeholder="Nome pila"></div></div>
-      <div class="row" id="row_ch8" style="display:none"><label class="pick"><input type="checkbox" id="r_ch8"><span class="dot" style="--ch:var(--c8)"></span>Uscita 8</label><div class="val"><input type="text" id="r_name8" placeholder="Nome pila"></div></div>
+      <div class="row"><label class="pick"><input type="checkbox" id="r_ch1" checked><span class="dot" style="--ch:var(--c1)"></span><span class="pickt">Uscita 1<small class="hint rsince" id="r_since1" hidden></small></span></label><div class="val"><input type="text" id="r_name1" placeholder="Nome pila"></div></div>
+      <div class="row"><label class="pick"><input type="checkbox" id="r_ch2" checked><span class="dot" style="--ch:var(--c2)"></span><span class="pickt">Uscita 2<small class="hint rsince" id="r_since2" hidden></small></span></label><div class="val"><input type="text" id="r_name2" placeholder="Nome pila"></div></div>
+      <div class="row"><label class="pick"><input type="checkbox" id="r_ch3"><span class="dot" style="--ch:var(--c3)"></span><span class="pickt">Uscita 3<small class="hint rsince" id="r_since3" hidden></small></span></label><div class="val"><input type="text" id="r_name3" placeholder="Nome pila"></div></div>
+      <div class="row"><label class="pick"><input type="checkbox" id="r_ch4"><span class="dot" style="--ch:var(--c4)"></span><span class="pickt">Uscita 4<small class="hint rsince" id="r_since4" hidden></small></span></label><div class="val"><input type="text" id="r_name4" placeholder="Nome pila"></div></div>
+      <div class="row" id="row_ch5" style="display:none"><label class="pick"><input type="checkbox" id="r_ch5"><span class="dot" style="--ch:var(--c5)"></span><span class="pickt">Uscita 5<small class="hint rsince" id="r_since5" hidden></small></span></label><div class="val"><input type="text" id="r_name5" placeholder="Nome pila"></div></div>
+      <div class="row" id="row_ch6" style="display:none"><label class="pick"><input type="checkbox" id="r_ch6"><span class="dot" style="--ch:var(--c6)"></span><span class="pickt">Uscita 6<small class="hint rsince" id="r_since6" hidden></small></span></label><div class="val"><input type="text" id="r_name6" placeholder="Nome pila"></div></div>
+      <div class="row" id="row_ch7" style="display:none"><label class="pick"><input type="checkbox" id="r_ch7"><span class="dot" style="--ch:var(--c7)"></span><span class="pickt">Uscita 7<small class="hint rsince" id="r_since7" hidden></small></span></label><div class="val"><input type="text" id="r_name7" placeholder="Nome pila"></div></div>
+      <div class="row" id="row_ch8" style="display:none"><label class="pick"><input type="checkbox" id="r_ch8"><span class="dot" style="--ch:var(--c8)"></span><span class="pickt">Uscita 8<small class="hint rsince" id="r_since8" hidden></small></span></label><div class="val"><input type="text" id="r_name8" placeholder="Nome pila"></div></div>
     </div>
     <div class="btns" id="x_scanAllRow" data-feat="qr" hidden><button type="button" id="x_scanAll" class="btn ghost">Leggi i QR delle pile, uscita per uscita</button></div>
 
@@ -1019,7 +1051,7 @@ const LIMITS = {
 let device = null, char = null, useWnR = true;
 // impostazioni e stato delle funzioni extra (ripetizioni, motore, voce, pile ferme, backup): servono già all'avvio
 const EXTRA_KEY = 'nc3000_extra_v1', REPEAT_KEY = 'nc3000_repeat_v1', ACT_KEY = 'nc3000_activity_v1', IR_KEY = 'nc3000_irdc_v1';
-const extra = Object.assign({ motorA: 3, voice: false, idleDays: 21, idleSnooze: 0, lastAutoBk: 0, lastBkSig: '', lastBkAt: 0, bkSnooze: 0, repeat: 1, repeatPause: 5 },
+const extra = Object.assign({ motorA: 3, voice: false, readyMin: 20, readyNotif: false, readyVoice: false, idleDays: 21, idleSnooze: 0, lastAutoBk: 0, lastBkSig: '', lastBkAt: 0, bkSnooze: 0, repeat: 1, repeatPause: 5 },
                             readJSON(EXTRA_KEY, {}));
 function saveExtra() { writeJSON(EXTRA_KEY, extra); }
 let repeats = readJSON(REPEAT_KEY, {});            // uscita → { blob, total, done, pause, waiting, until, startedAt }
@@ -1029,7 +1061,8 @@ const LASTSTART_KEY = 'nc3000_laststart_v1', PAUSE_KEY = 'nc3000_paused_v1';
 const ICON = {
   play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>',
   pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>',
-  stop: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6z"/></svg>'
+  stop: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6z"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M10 2.5h4"/></svg>'
 };
 // funzioni attivabili dalle Impostazioni (Base / Gara / Completa)
 const FEAT_KEY = 'nc3000_features_v1';
@@ -2252,11 +2285,130 @@ function capStopOf(s, ls) {
   if (!(cap > 0) || !isNum(s.cap) || s.cap < cap - 5) return null;
   return cap;
 }
+// ---------- Tempo dalla fine della carica, uscita per uscita (per decidere quando partire con la gara) ----------
+// parte quando un programma finisce dopo una fase di carica; sparisce quando si toglie la pila o parte un altro programma.
+// Si salva: se l'app si riavvia il conto continua. Se l'app non ha visto la fine, non lo mostra.
+const CHGEND_KEY = 'nc3000_charge_end_v1';
+const chgEnd = (() => { const v = readJSON(CHGEND_KEY, {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; })();   // ch → { at, model }
+const lastRunSt = {};                    // ultima fase in corso vista: 2 carica, 3 scarica
+function chgEndTrack(s, p) {
+  const ch = s.ch, e = chgEnd[ch];
+  if (s.stato === 2 || s.stato === 3) lastRunSt[ch] = s.stato;
+  const done = s.stato === 5 || s.stato === 6;
+  if (done && (p === 2 || p === 3 || p === 4) && lastRunSt[ch] === 2) {
+    // in Mantieni (Race Hold dell'Octa) conta dalla prima volta che è pronta
+    if (!(e && holdUi[ch] && e.model === currentModel)) { chgEnd[ch] = { at: Date.now(), model: currentModel }; writeJSON(CHGEND_KEY, chgEnd); }
+    return;
+  }
+  if (!e) return;
+  const gone = s.stato < 2 && !(s.mV >= 5);                              // pila tolta
+  const again = (s.stato === 2 || s.stato === 3) && !holdUi[ch];         // partito un altro programma
+  if (gone || again || e.model !== currentModel) { delete chgEnd[ch]; writeJSON(CHGEND_KEY, chgEnd); }
+}
+function chgEndAt(ch) { const e = chgEnd[ch]; return e && e.model === currentModel && e.at <= Date.now() ? e.at : 0; }
+function sinceTxt(at) {
+  const t = Math.max(0, Math.floor((Date.now() - at) / 1000)), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), x = t % 60;
+  return (h ? h + ':' + String(m).padStart(2, '0') : String(m)) + ':' + String(x).padStart(2, '0');
+}
+function sinceMinTxt(at) { const m = Math.floor((Date.now() - at) / 60000); return m < 1 ? 'meno di un minuto' : m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; }
+// ogni secondo: aggiorna solo i numeri, senza ridisegnare le schede
+setInterval(() => {
+  document.querySelectorAll('[data-since]').forEach(el => { const at = +el.dataset.since; if (at) el.textContent = sinceTxt(at); });
+  for (const ch of CHANNELS) {
+    const el = $('r_since' + ch); if (!el) continue;
+    const at = chgEndAt(ch), txt = at ? 'carica finita da ' + sinceTxt(at) : '';
+    if (el.textContent !== txt) { el.textContent = txt; el.hidden = !at; }
+  }
+  readyCheck();
+}, 1000);
+// Avviso dopo la carica (Impostazioni): una volta per uscita e per carica, dopo extra.readyMin minuti.
+// Se l'app non era attiva quando scadeva e sono passati più di 10 minuti, non avvisa più (sarebbe solo rumore).
+const READY_LATE_MS = 10 * 60000;
+function readyMinutes() { const m = Math.round(Number(extra.readyMin) || 0); return m >= 1 && m <= 600 ? m : 0; }
+function readyCheck() {
+  const min = readyMinutes();
+  if (!min || !(extra.readyNotif || extra.readyVoice)) return;
+  const due = [];
+  for (const ch of CHANNELS) {
+    const at = chgEndAt(ch), e = chgEnd[ch];
+    if (!at || e.fired) continue;
+    const late = Date.now() - at - min * 60000;
+    if (late < 0) continue;
+    e.fired = true; writeJSON(CHGEND_KEY, chgEnd);
+    if (late <= READY_LATE_MS) due.push(ch);
+  }
+  if (due.length) readyFire(due, min, false);
+}
+function listIt(a) { return a.length < 2 ? String(a[0]) : a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1]; }
+function readyFire(chs, min, test) {
+  const minTxt = min + (min === 1 ? ' minuto' : ' minuti');
+  for (const ch of chs) {
+    const body = 'Sono passati ' + minTxt + ' dalla fine della carica' + (test ? ' (prova)' : '');
+    if (!test) addLog('CH' + ch + ': ' + minTxt + ' dalla fine della carica');
+    if (extra.readyNotif) readyNotify(ch, 'NC3000 · CH' + ch, body);
+  }
+  if (extra.readyVoice) sayText((chs.length === 1 ? 'Uscita ' : 'Uscite ') + listIt(chs) + ', ' + minTxt + ' dalla fine della carica');
+}
+function readyNotify(ch, title, body) {
+  if (window.NC3000Native) { nativeCall('alert', title, body, 140 + ch, true); return; }
+  // browser: notifica del sistema se permessa, e sempre il banner nella pagina
+  try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, tag: 'nc3000-ready-' + ch }); } catch (e) { /* ignora */ }
+  infoBanner('x_ready' + ch, '<b>CH' + ch + ':</b> ' + esc(body.charAt(0).toLowerCase() + body.slice(1)) + '.', [['OK', null, true]]);
+  playNotify('end');
+}
+// ---------- Novità: cosa cambia a ogni aggiornamento (in alto la più recente) ----------
+// A ogni nuova versione: aggiungere qui una voce con lo stesso numero di sw.js (nc3000-vNN).
+const CHANGELOG = [
+  { v: 92, d: '4 dicembre', t: [
+    'Nuovo «Avviso dopo la carica» qui nelle Impostazioni: dopo i minuti che scegli ti avvisa con una notifica, con la voce o con tutte e due. C\'è anche «Prova avviso».',
+    'Nuova sezione «Novità»: l\'elenco di cosa cambia a ogni aggiornamento.' ] },
+  { v: 91, d: '4 dicembre', t: [
+    'Su ogni uscita compare da quanto tempo è finita la carica, utile per decidere quando far partire la gara: sulla scheda del Monitor, nella scheda Gara sotto «Uscita N» e nella notifica dell\'app. Sparisce quando togli la pila o parte un altro programma.' ] },
+  { v: 90, d: '3 dicembre', t: [
+    'In fondo alle Impostazioni c\'è «Offrimi un caffè» con PayPal, del tutto facoltativo.' ] },
+  { v: 88, d: '3 dicembre', t: [
+    'Equalizza: con il firmware BANNED v18 compaiono i nuovi motivi di stop (il carico non scarica la pila, carica accesa insieme al carico, conteggio oltre 4000 mAh).' ] },
+  { v: 87, d: '3 dicembre', t: [
+    'NC3000 Octa con firmware BANNED: temperatura delle pile su ogni uscita.' ] },
+  { v: 86, d: '2 dicembre', t: [
+    'Supporto al firmware BANNED per NC3000 Octa: si installa dalla pagina firmware, con il logo d\'avvio. Porta mAh reali, Equalizza e Mantieni (Race Hold) sulle 8 uscite.' ] },
+  { v: 85, d: '2 dicembre', t: [
+    'Spiegazioni più chiare per Mantieni a tensione e per il profilo Gara.' ] },
+  { v: 84, d: '1 dicembre', t: [
+    'Mantieni a tensione (firmware BANNED v17): tiene la pila pronta a una tensione precisa fino alla manche.',
+    'Ripartenza: se cambi la pila su un\'uscita, l\'app rilancia da sola l\'ultimo programma.',
+    'Taratura della tensione di ogni uscita.',
+    'Logo d\'avvio scelto da te quando aggiorni il firmware.' ] },
+  { v: 83, d: '27 novembre', t: [
+    'Le gare salvano anche temperatura e corrente, e il file CSV esportato le contiene.',
+    'Riavvio più semplice quando arriva una nuova versione dell\'app.' ] },
+  { v: 81, d: '26 novembre', t: [
+    'Equalizza: versione completa con il firmware BANNED v16 e versione base con il firmware originale.' ] }
+];
+const APP_VERSION = CHANGELOG[0].v;
+function renderNews() {
+  const box = $('x_news'); if (!box) return;
+  box.innerHTML = CHANGELOG.map(e => '<div class="news"><h4>v' + e.v + '<small>' + esc(e.d) + '</small></h4><ul>' +
+    e.t.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>').join('');
+  const sum = $('x_newsSum'), isNew = extra.newsSeen !== APP_VERSION;
+  sum.textContent = '· app v' + APP_VERSION + (isNew ? ' · nuova' : '');
+  sum.classList.toggle('new', isNew);
+}
+function readySummary() {
+  const el = $('x_readySum'); if (!el) return;
+  const min = readyMinutes(), w = [extra.readyNotif && 'notifica', extra.readyVoice && 'voce'].filter(Boolean);
+  el.textContent = min && w.length ? '· ' + min + ' min, ' + w.join(' e ') : '· spento';
+  const m = min || 20; $('x_readyEx').textContent = '«Uscita 1, ' + m + (m === 1 ? ' minuto' : ' minuti') + ' dalla fine della carica»';
+  if (w.length) $('x_readyHint').textContent = READY_HINT;
+}
+const READY_HINT = 'Un avviso per uscita, una volta sola dopo ogni carica. Il tempo che passa lo vedi sulla scheda dell\'uscita.';
 function checkCycleEnd(s) {
   const lsEnd = lastStart[s.ch];        // prima di trackStart, che a fine programma lo cancella
   trackStart(s);
   const p = prevStato[s.ch];
   prevStato[s.ch] = s.stato;
+  chgEndTrack(s, p);
+  readyCheck();
   const done = s.stato === 5 || s.stato === 6;
   if (p === undefined) {                 // prima lettura dopo un riavvio dell'app: programma finito mentre era chiusa
     if (done && eqb[s.ch] && eqb[s.ch].state === 'run' && Date.now() - eqb[s.ch].stepAt > 60000 && eqbOnEnd(s)) return;
@@ -2294,8 +2446,9 @@ setInterval(() => {
   for (const ch of CHANNELS) {
     const s = latest[ch];
     if (!s || s.stato === 0) continue;
+    const ce = chgEndAt(ch);
     lines.push('CH' + ch + ' ' + (STATO_LABEL[s.stato] || 'stato ' + s.stato) + ' · ' + (s.mV / 1000).toFixed(3).replace('.', ',') + ' V · ' +
-               s.cap + ' mAh' + (s.err ? ' · ' + errText(s.err) : ''));
+               s.cap + ' mAh' + (ce ? ' · carica finita da ' + sinceMinTxt(ce) : '') + (s.err ? ' · ' + errText(s.err) : ''));
   }
   nativeCall('status', (device && device.name ? device.name : 'NC3000') + ' collegato', lines.join('\n') || 'In attesa delle letture');
 }, 5000);
@@ -4019,10 +4172,12 @@ function cardContent(ch, rLimit, num) {
     const eq = eqActive(ch) ? eqLive(ch, s.t) : null;   // equalizzazione in corso (v16)
     const eqDone = eqInfo[ch] && eqInfo[ch].removed && eqState[ch] >= 4 ? eqInfo[ch] : null;
     const curA = eq ? eqAvgMa(eq) / 1000 : s.mA / 1000;
+    const ce = chgEndAt(ch);
     return { cls: 'on', html:
       '<div class="cardhead"><span class="ch">CH' + ch + '</span><span class="state">' + stato + '</span></div>' +
       '<div class="vrow"><div class="v">' + num(V, 3) + '<small>V</small></div>' +
       '<div class="cell" aria-hidden="true"><i style="height:' + lvl + '%"></i></div></div>' +
+      (ce ? '<div class="since">' + ICON.clock + '<div><b data-since="' + ce + '">' + sinceTxt(ce) + '</b><small>dalla fine della carica</small></div></div>' : '') +
       '<div class="metrics">' +
         '<div><b>' + num(curA, 2) + ' A</b><small>' + (eq ? 'media' : 'corrente') + '</small></div>' +
         (eq ? '<div><b>' + num(eq.removed, 1) + ' mAh</b><small>tolti</small></div>'
@@ -5584,6 +5739,11 @@ function infoBanner(id, html, buttons) {
 /* ---------- 12. annunci vocali ---------- */
 function speak(text) {
   if (!featOn('voice') || !extra.voice || $('a_mode').value === 'silenzio' || !text) return;
+  sayText(text);
+}
+// voce senza condizioni: la usa l'avviso dopo la carica, che ha il suo interruttore
+function sayText(text) {
+  if (!text) return;
   const n = window.NC3000Native;
   if (n && n.speak) { n.speak(text); return; }
   try {
@@ -5976,7 +6136,27 @@ function makeLabels() {
 
 /* ---------- impostazioni e avvio ---------- */
 $('x_motorA').value = String(extra.motorA).replace(',', '.');
+renderNews();
+$('x_newsBox').addEventListener('toggle', () => { if ($('x_newsBox').open && extra.newsSeen !== APP_VERSION) { extra.newsSeen = APP_VERSION; saveExtra(); renderNews(); } });
 $('x_voice').checked = !!extra.voice;
+$('x_readyMin').value = readyMinutes() || 20;
+$('x_readyNotif').checked = !!extra.readyNotif;
+$('x_readyVoice').checked = !!extra.readyVoice;
+readySummary();
+$('x_readyMin').addEventListener('change', () => {
+  const m = Math.max(1, Math.min(600, Math.round(Number($('x_readyMin').value) || 20)));
+  $('x_readyMin').value = m; extra.readyMin = m; saveExtra(); readySummary();
+});
+$('x_readyNotif').addEventListener('change', () => {
+  extra.readyNotif = $('x_readyNotif').checked; saveExtra(); readySummary();
+  try { if (extra.readyNotif && !window.NC3000Native && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) { /* ignora */ }
+});
+$('x_readyVoice').addEventListener('change', () => { extra.readyVoice = $('x_readyVoice').checked; saveExtra(); readySummary(); });
+$('x_readyTest').addEventListener('click', () => {
+  if (!extra.readyNotif && !extra.readyVoice) { $('x_readyHint').textContent = 'Attiva la notifica o l\'annuncio vocale, poi riprova.'; return; }
+  $('x_readyHint').textContent = READY_HINT;
+  readyFire([1], readyMinutes() || 20, true);
+});
 $('x_idleDays').value = extra.idleDays;
 $('x_repeat').value = extra.repeat || 1;
 $('x_repeatPause').value = isNum(extra.repeatPause) ? extra.repeatPause : 5;
