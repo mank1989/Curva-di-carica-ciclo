@@ -1096,7 +1096,7 @@ let eqInfo = {};            // canale -> ultimo impulso (0xC7 versione 4, firmwa
 let eqSamples = [];         // [{ t, ch, mA }] corrente media degli impulsi, una per secondo, per il grafico
 let eqPulseSeen = false;
 const EQ_FRESH_S = 3;
-function eqLive(ch, t) { const e = eqInfo[ch]; return e && (t === undefined || t - e.t <= EQ_FRESH_S) ? e : null; }
+function eqLive(ch, t) { const e = eqInfo[ch]; return currentModel !== 'octa' && e && (t === undefined || t - e.t <= EQ_FRESH_S) ? e : null; }   // Octa: corrente vera dal 0x9A
 function eqAvgMa(e) { return Math.round(e.pulse * e.iOn / 1000); }   // ms di carico acceso nell'ultimo secondo x corrente
 function eqActive(ch) { const st = eqState[ch]; return st >= 1 && st <= 3; }
 // firmware v16: 1 scarica continua, 2 HOLD, 3 pronta (HOLD continua), poi i motivi di fine
@@ -1124,6 +1124,7 @@ function fmtTemp(c) { return temp10Seen ? c.toFixed(1).replace('.', ',') : Strin
 // versione 5 (v16):  come la 4 con 05, e in più VER (versione del firmware) e HOT (uscite in pausa per calore), 64 byte
 //   Pn ultimo impulso ms, In corrente dell'impulso mA, Un tensione sotto carico mV, Mn mAh tolti ×10 (2 byte), Nn impulsi fatti
 // Octa BANNED: 0F 27 C7 0F 'O' VER 01 ARM + 8 x (fase, mAh hi, mAh lo, impulsi) + somma (41 byte)
+// dalla v2: 0F 37 ... + 8 x temperatura dell'uscita (°C × 10, big endian; 0 = non letta) + somma (57 byte)
 function handleOctaInfo(f, t) {
   if (f[5] !== octaFwVer) {
     octaFwVer = f[5];
@@ -1139,9 +1140,21 @@ function handleOctaInfo(f, t) {
     if (el) el.textContent = st ? (EQ_TEXT[st] || ('stato ' + st)) + ' · tolti ' + mah + ' mAh' : '';
   }
   if (!eqSeen) { eqSeen = true; updateEqButtons(); }
+  if (f.length === 57) {
+    const parts = [];
+    for (let ch = 1; ch <= 8; ch++) {
+      const v = (f[40 + 2 * (ch - 1)] << 8) | f[41 + 2 * (ch - 1)];
+      if (!v || v >= 1500) { parts.push('CH' + ch + ' —'); continue; }       // 0 = sotto 0 °C o non letta
+      temp10[ch] = { c: v / 10, t };
+      parts.push('CH' + ch + ' ' + (v / 10).toFixed(1) + ' °C');
+    }
+    if (!temp10Seen) { temp10Seen = true; addLog('Il firmware Octa manda la temperatura delle uscite (0xC7)'); }
+    tempSeen = true;
+    addLog(t.toFixed(1).padStart(8) + ' s  temperatura  ' + parts.join('  '));
+  }
 }
 function handleTemp10Frame(f, t) {
-  if (f.length === 41 && f[1] === 39 && f[3] === 0x0F && f[4] === 0x4F) { handleOctaInfo(f, t); return; }
+  if (((f.length === 41 && f[1] === 39) || (f.length === 57 && f[1] === 55)) && f[3] === 0x0F && f[4] === 0x4F) { handleOctaInfo(f, t); return; }
   const v5 = f.length === 64 && f[1] === 62 && f[12] === 5;    // firmware v16: + versione e pausa per calore
   const v4 = v5 || (f.length === 62 && f[1] === 60 && f[12] === 4);
   const v3 = v4 || (f.length === 26 && f[1] === 24 && f[12] === 3);
@@ -4303,7 +4316,8 @@ function diagShow() {
     ? 'Ogni canale è un blocco di 17 byte (il primo è il byte 0): 0–1 corrente · 2–3 tensione · 4–5 −ΔV · 6–7 mAh · 8–11 secondi · 12–13 resistenza · 14 stato · 15 modo · 16 errore'
     : 'Byte: 4–5 corrente · 6–7 tensione · 8 temperatura °C (0 = non inviata) · 9 −ΔV · 10–11 mAh · 12–15 secondi · 16–17 resistenza · 18 stato · 19 modo · 20 errore');
   lines.push('');
-  lines.push(octa ? 'Temperatura: lo stato dell\'Octa non ha un campo per la temperatura dei canali.'
+  lines.push(octa ? (temp10Seen ? 'Temperatura: il firmware BANNED Octa la manda con il comando 0xC7 (sensori delle 8 uscite).'
+                                 : 'Temperatura: lo stato dell\'Octa non ha un campo per la temperatura; il firmware BANNED Octa v2 la manda con 0xC7.')
     : 'Temperatura: ' + (temp10Seen ? 'il firmware risponde al comando 0xC7: l\'app mostra i decimi di grado (byte 8: gradi interi).'
       : tempSeen ? 'il caricatore la manda nel byte 8, l\'app la mostra.'
       : 'il byte 8 è sempre 0: questo firmware non manda i gradi dei canali via Bluetooth (l\'originale e il v7 non lo fanno). ' +
@@ -4496,6 +4510,8 @@ function handleStatusFrame(f) {
   if (currentModel === 'octa') {
     for (const s of slots) {
       s.t = t;
+      const tc = tempFor(s.ch, t, 0);           // firmware BANNED Octa v2: temperatura dell'uscita da 0xC7
+      if (tc) { s.tempC = tc; tempSeen = true; }
       calApply(s);
       pushSample(s);
       latest[s.ch] = s;
