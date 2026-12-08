@@ -108,6 +108,8 @@
   main { max-width: 760px; margin: 0 auto; padding: 14px 16px 24px; }
   .tab { display: none; }
   .tab.active { display: block; }
+  main { touch-action: pan-y pinch-zoom; }     /* lo scorrimento orizzontale lo gestisce l'app: si cambia scheda col dito */
+  html, body { overscroll-behavior-x: none; }  /* niente «pagina indietro» del browser trascinando di lato */
   .sec { font: 700 18px/1.2 var(--display); letter-spacing: .005em; color: var(--ink); margin: 28px 2px 10px;
          display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
   .sec small { font: 400 13px var(--body); color: var(--ink3); }
@@ -702,7 +704,7 @@ try { var x = JSON.parse(localStorage.getItem('nc3000_extra_v1') || '{}');
     <details class="adv feats">
       <summary id="featSum">Scegli le funzioni</summary>
       <div class="group" id="featList"></div>
-      <div class="inner"><p class="hint">Base = solo Monitor, Programma e Gara. Gara = più la scheda Box, i QR, la resistenza a impulso, la voce, Mantieni a tensione e la ripartenza quando rimetti la pila. Completa = tutto. Le funzioni spente spariscono dall'app ma i dati restano.</p></div>
+      <div class="inner"><p class="hint">Base = solo Monitor, Programma e Gara. Gara = più la scheda Box, i QR, la resistenza a impulso, la voce, Mantieni a tensione, la ripartenza quando rimetti la pila e il numero del ciclo. Completa = tutto. Le funzioni spente spariscono dall'app ma i dati restano.</p></div>
     </details>
     <h3 class="menu-label">Aspetto</h3>
     <div class="themes">
@@ -1263,18 +1265,20 @@ const FEATS = [
   ['ar', 'Ripartenza quando rimetti la pila', 'per uscita, in Programma'],
   ['cal', 'Taratura tensione', 'correzione per uscita, in Programma'],
   ['stats', 'Salute pile e tensione col motore', 'colonne in Classifica pile'],
-  ['idle', 'Avviso pile ferme', 'all\'apertura dell\'app']
+  ['idle', 'Avviso pile ferme', 'all\'apertura dell\'app'],
+  ['cyc', 'Numero del ciclo', 'nel modo Ciclo, sulla scheda dell\'uscita']
 ];
 const PROFILES = {
   base: {},
-  gara: { box: 1, qr: 1, irdc: 1, voice: 1, hold: 1, ar: 1 },
-  casa: { box: 1, qr: 1, irdc: 1, voice: 1, repeat: 1, eq: 1, stats: 1, idle: 1, hold: 1, ar: 1, cal: 1 }
+  gara: { box: 1, qr: 1, irdc: 1, voice: 1, hold: 1, ar: 1, cyc: 1 },
+  casa: { box: 1, qr: 1, irdc: 1, voice: 1, repeat: 1, eq: 1, stats: 1, idle: 1, hold: 1, ar: 1, cal: 1, cyc: 1 }
 };
 const feat = (() => {
   const saved = readJSON(FEAT_KEY, null);
   if (saved && typeof saved === 'object') {
     // funzioni arrivate dopo (v84): accese per chi usava già la versione completa
     for (const k of ['hold', 'ar', 'cal']) if (saved[k] === undefined) saved[k] = !!saved.eq;
+    if (saved.cyc === undefined) saved.cyc = true;      // v100: il numero del ciclo c'era già per tutti, resta acceso
     return saved;
   }
   // chi usava già l'app la trova completa; chi la installa adesso parte dalla versione base
@@ -2569,6 +2573,11 @@ function readyNotify(ch, title, body) {
 // ---------- Novità: cosa cambia a ogni aggiornamento (in alto la più recente) ----------
 // A ogni nuova versione: aggiungere qui una voce con lo stesso numero di sw.js (nc3000-vNN).
 const CHANGELOG = [
+  { v: 100, d: '8 dicembre', t: [
+    'Scegli le funzioni: c\'è «Numero del ciclo», che si accende e si spegne come le altre (attivo in Gara e Completa).',
+    'Numero del ciclo più affidabile: sui cicli avviati dall\'app compare anche se il caricabatterie, durante il ciclo, indica la fase invece del modo Ciclo.' ] },
+  { v: 99, d: '8 dicembre', t: [
+    'Si passa da una scheda all\'altra (Monitor, Programma, Gara e Box) scorrendo col dito a destra o a sinistra, come nelle altre app.' ] },
   { v: 98, d: '8 dicembre', t: [
     'Piccoli ritocchi all\'aspetto.' ] },
   { v: 96, d: '8 dicembre', t: [
@@ -2672,13 +2681,17 @@ function cycTrack(s, p) {
   const ch = s.ch, run = s.stato >= 2 && s.stato <= 4;
   let c = cyc[ch];
   if (c && c.model !== currentModel) { delete cyc[ch]; c = null; cycSave(); }
-  if (!run || s.modo !== 3) {
+  const ls = lastStart[ch];
+  // è un ciclo se il caricabatterie dice modo Ciclo, oppure se l'app lo ha avviato in modo Ciclo e il programma va ancora
+  // (durante il ciclo alcuni caricabatterie potrebbero indicare la fase, carica o scarica, invece del modo)
+  const lsCyc = ls && ls.blob && ls.blob[1] === 3 ? ls : null;
+  const isCycle = s.modo === 3 || !!lsCyc;
+  if (!run || !isCycle) {
     // a programma finito il conto resta visibile; sparisce se si toglie la pila o parte un altro programma
-    if (c && ((s.stato < 2 && !(s.mV >= 5)) || (run && s.modo !== 3))) { delete cyc[ch]; cycSave(); }
+    if (c && ((s.stato < 2 && !(s.mV >= 5)) || (run && !isCycle))) { delete cyc[ch]; cycSave(); }
     return;
   }
-  const ls = lastStart[ch];
-  const appRun = ls && ls.blob[1] === 3 && Date.now() - ls.ts < 120000;    // avviato dall'app da poco, modo Ciclo
+  const appRun = lsCyc && Date.now() - lsCyc.ts < 120000;    // avviato dall'app da poco, modo Ciclo
   const started = p !== undefined && !(p >= 2 && p <= 4);                  // visto partire adesso
   if (!c || (started && (Date.now() - c.at > 15000 || p === 5 || p === 6)) || (appRun && ls.ts > c.at)) {
     c = cyc[ch] = { at: Date.now(), model: currentModel, of: appRun ? ls.blob[20] : 0, mode: appRun ? ls.blob[21] : -1,
@@ -2698,7 +2711,7 @@ function cycTrack(s, p) {
 // testo del ciclo per l'uscita: null se non si sa
 function cycInfo(ch) {
   const c = cyc[ch], s = latest[ch];
-  if (!c || !c.known || c.model !== currentModel || !s || s.modo !== 3) return null;
+  if (!featOn('cyc') || !c || !c.known || c.model !== currentModel || !s) return null;
   const run = s.stato >= 2 && s.stato <= 4, done = s.stato === 5 || s.stato === 6;
   if (!run && !done) return null;                        // fermato a mano: niente numero
   const n = Math.max(1, Math.min(c.n, c.of || 255));
@@ -3283,6 +3296,65 @@ function showTab(id) {
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+
+/* ===================== SCORRERE FRA LE SCHEDE COL DITO ===================== */
+// Trascinando in orizzontale la scheda segue il dito; oltre una certa distanza (o con un colpo veloce) passa alla
+// scheda accanto, nello stesso ordine dei titoli in alto (Box solo se è attiva). Non parte su campi, menu a tendina,
+// tabelle che scorrono di lato, con le Impostazioni aperte o durante l'aggiornamento del firmware.
+(function swipeTabs() {
+  const main = document.querySelector('main');
+  if (!main || !main.addEventListener) return;
+  const order = () => Array.from(document.querySelectorAll('.seg button')).filter(b => !b.hidden && b.offsetParent !== null).map(b => b.dataset.tab);
+  const scrollsSideways = el => {
+    for (let n = el; n && n !== main; n = n.parentElement) {
+      if (n.scrollWidth > n.clientWidth + 4) { const ox = getComputedStyle(n).overflowX; if (ox === 'auto' || ox === 'scroll') return true; }
+    }
+    return false;
+  };
+  // si può partire anche da un campo (come nelle altre app); restano fuori i cursori, i testi lunghi e il campo che si sta scrivendo
+  const blocked = el => !el || !el.closest || !!el.closest('input[type=range], textarea, [contenteditable], .noswipe') ||
+    (el === document.activeElement && /^(INPUT|SELECT)$/.test(el.tagName)) || scrollsSideways(el) ||
+    (typeof fwRoute !== 'undefined' && fwRoute) || ($('menu') && !$('menu').hidden) || !!($('notice') && !$('notice').hidden);
+  let sx = 0, sy = 0, st = 0, mode = 'off', cur = null;
+  const reset = el => { if (!el) return; el.style.transition = 'transform .18s ease, opacity .18s ease'; el.style.transform = ''; el.style.opacity = '';
+    setTimeout(() => { el.style.transition = ''; }, 220); };
+  main.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1 || blocked(e.target)) { mode = 'off'; return; }
+    const t = e.touches[0];
+    sx = t.clientX; sy = t.clientY; st = Date.now(); mode = ''; cur = document.querySelector('.tab.active');
+  }, { passive: true });
+  main.addEventListener('touchmove', e => {
+    if (mode === 'off' || !cur || e.touches.length !== 1) return;
+    const t = e.touches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (!mode) {
+      if (Math.abs(dx) < 12 && Math.abs(dy) < 12) return;
+      mode = Math.abs(dx) > Math.abs(dy) * 1.4 ? 'h' : 'off';
+      if (mode === 'off') return;
+      cur.style.transition = 'none';
+    }
+    const list = order(), i = list.indexOf(cur.id);
+    const edge = (dx > 0 && i <= 0) || (dx < 0 && i >= list.length - 1);   // prima o ultima scheda: resiste
+    cur.style.transform = 'translateX(' + Math.round(dx * (edge ? 0.12 : 0.5)) + 'px)';
+    cur.style.opacity = String(1 - Math.min(0.3, Math.abs(dx) / 1000));
+  }, { passive: true });
+  main.addEventListener('touchend', e => {
+    if (mode !== 'h' || !cur) { mode = 'off'; return; }
+    mode = 'off';
+    const t = e.changedTouches[0], dx = t.clientX - sx, dt = Math.max(1, Date.now() - st);
+    const list = order(), i = list.indexOf(cur.id);
+    const go = Math.abs(dx) > Math.max(70, window.innerWidth * 0.22) || (Math.abs(dx) > 40 && Math.abs(dx) / dt > 0.35);
+    const j = go ? i + (dx < 0 ? 1 : -1) : i;
+    const old = cur; cur = null;
+    if (j === i || j < 0 || j >= list.length) { reset(old); return; }
+    old.style.transition = ''; old.style.transform = ''; old.style.opacity = '';
+    showTab(list[j]);
+    const nx = $(list[j]);
+    if (!nx) return;
+    nx.style.transition = 'none'; nx.style.transform = 'translateX(' + (dx < 0 ? 48 : -48) + 'px)'; nx.style.opacity = '.35';
+    requestAnimationFrame(() => requestAnimationFrame(() => reset(nx)));
+  }, { passive: true });
+  main.addEventListener('touchcancel', () => { mode = 'off'; reset(cur); cur = null; }, { passive: true });
+})();
 
 /* ===================== GARA ===================== */
 const RACE_KEY = 'nc3000_races_v1';
@@ -6768,6 +6840,7 @@ function applyFeatures() {
     '<span>' + t + '<small class="hint" style="display:block;margin-top:2px">' + d + '</small></span></label><div class="val"></div></div>').join('');
   renderCellBoard();
   if (races[0]) renderRaceSim(races[0]);
+  try { renderLatest(); } catch (e) { /* schede non ancora pronte */ }
 }
 $('profSel').addEventListener('click', e => {
   const b = e.target.closest('button[data-prof]'); if (!b) return;
