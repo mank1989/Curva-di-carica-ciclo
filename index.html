@@ -1085,7 +1085,8 @@ const ICON = {
   play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>',
   pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>',
   stop: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6z"/></svg>',
-  clock: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M10 2.5h4"/></svg>'
+  clock: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M10 2.5h4"/></svg>',
+  cycle: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20.5V16h-4.5"/></svg>'
 };
 // funzioni attivabili dalle Impostazioni (Base / Gara / Completa)
 const FEAT_KEY = 'nc3000_features_v1';
@@ -2356,6 +2357,7 @@ function sinceTxt(at) {
   const t = Math.max(0, Math.floor((Date.now() - at) / 1000)), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), x = t % 60;
   return (h ? h + ':' + String(m).padStart(2, '0') : String(m)) + ':' + String(x).padStart(2, '0');
 }
+function cycNoteTxt(ch) { const c = cycInfo(ch); return c && !c.done ? ' · ciclo ' + c.n + (c.of ? ' di ' + c.of : '') : ''; }
 function sinceMinTxt(at) { const m = Math.floor((Date.now() - at) / 60000); return m < 1 ? 'meno di un minuto' : m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; }
 // ogni secondo: aggiorna solo i numeri, senza ridisegnare le schede
 setInterval(() => {
@@ -2405,6 +2407,9 @@ function readyNotify(ch, title, body) {
 // ---------- Novità: cosa cambia a ogni aggiornamento (in alto la più recente) ----------
 // A ogni nuova versione: aggiungere qui una voce con lo stesso numero di sw.js (nc3000-vNN).
 const CHANGELOG = [
+  { v: 95, d: '8 dicembre', t: [
+    'Modo Ciclo: sulla scheda dell\'uscita e nella notifica dell\'app compare a che ciclo è arrivato il programma (per esempio «2 di 5»), e a fine programma quanti cicli ha fatto.',
+    'NC3000 Octa: se un\'uscita non parte dopo l\'avvio (Equalizza, Mantieni, «tutte le uscite»), l\'app riprova una volta da sola; se non parte neanche così lo scrive nel Registro.' ] },
   { v: 94, d: '5 dicembre', t: [
     'Impostazioni: nuovo «Fai provare l\'app a un amico». Manda il link dell\'app Android con WhatsApp, copialo o mostra il QR code da far inquadrare.' ] },
   { v: 93, d: '4 dicembre', t: [
@@ -2489,12 +2494,57 @@ function readySummary() {
   if (w.length) $('x_readyHint').textContent = READY_HINT;
 }
 const READY_HINT = 'Un avviso per uscita, una volta sola dopo ogni carica. Il tempo che passa lo vedi sulla scheda dell\'uscita.';
+// ---------- Numero del ciclo (modo Ciclo): il caricabatterie non lo manda, l'app lo conta dalle fasi ----------
+// Fase che apre ogni ciclo: C→D la carica, D→C la scarica. C→D→C e D→C→D fanno la prima fase una volta sola
+// e poi ripetono le altre due: si conta la fase di mezzo. Programma avviato dal caricabatterie: la prima fase vista.
+// Se l'app si collega a programma già iniziato non sa quanti cicli sono passati e il numero non compare.
+const CYC_KEY = 'nc3000_cycle_v1';
+const cyc = (() => { const v = readJSON(CYC_KEY, {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; })();
+const CYC_COUNT_ST = { 0: 2, 1: 3, 2: 3, 3: 2 };
+function cycSave() { writeJSON(CYC_KEY, cyc); }
+function cycTrack(s, p) {
+  const ch = s.ch, run = s.stato >= 2 && s.stato <= 4;
+  let c = cyc[ch];
+  if (c && c.model !== currentModel) { delete cyc[ch]; c = null; cycSave(); }
+  if (!run || s.modo !== 3) {
+    // a programma finito il conto resta visibile; sparisce se si toglie la pila o parte un altro programma
+    if (c && ((s.stato < 2 && !(s.mV >= 5)) || (run && s.modo !== 3))) { delete cyc[ch]; cycSave(); }
+    return;
+  }
+  const ls = lastStart[ch];
+  const appRun = ls && ls.blob[1] === 3 && Date.now() - ls.ts < 120000;    // avviato dall'app da poco, modo Ciclo
+  const started = p !== undefined && !(p >= 2 && p <= 4);                  // visto partire adesso
+  if (!c || (started && (Date.now() - c.at > 15000 || p === 5 || p === 6)) || (appRun && ls.ts > c.at)) {
+    c = cyc[ch] = { at: Date.now(), model: currentModel, of: appRun ? ls.blob[20] : 0, mode: appRun ? ls.blob[21] : -1,
+                    n: 0, last: 0, first: 0, known: !!(appRun || started) };
+    cycSave();
+  }
+  if ((s.stato === 2 || s.stato === 3) && s.stato !== c.last) {
+    if (!c.first) c.first = s.stato;
+    const counted = c.mode >= 0 && CYC_COUNT_ST[c.mode] ? CYC_COUNT_ST[c.mode] : c.first;
+    if (s.stato === counted) {
+      c.n++;
+      if (c.known && c.n > 1) addLog('CH' + ch + ': ciclo ' + c.n + (c.of ? ' di ' + c.of : ''));
+    }
+    c.last = s.stato; cycSave();
+  }
+}
+// testo del ciclo per l'uscita: null se non si sa
+function cycInfo(ch) {
+  const c = cyc[ch], s = latest[ch];
+  if (!c || !c.known || c.model !== currentModel || !s || s.modo !== 3) return null;
+  const run = s.stato >= 2 && s.stato <= 4, done = s.stato === 5 || s.stato === 6;
+  if (!run && !done) return null;                        // fermato a mano: niente numero
+  const n = Math.max(1, Math.min(c.n, c.of || 255));
+  return { n, of: c.of || 0, done };
+}
 function checkCycleEnd(s) {
   const lsEnd = lastStart[s.ch];        // prima di trackStart, che a fine programma lo cancella
   trackStart(s);
   const p = prevStato[s.ch];
   prevStato[s.ch] = s.stato;
   chgEndTrack(s, p);
+  cycTrack(s, p);
   readyCheck();
   const done = s.stato === 5 || s.stato === 6;
   if (p === undefined) {                 // prima lettura dopo un riavvio dell'app: programma finito mentre era chiusa
@@ -2535,7 +2585,7 @@ setInterval(() => {
     if (!s || s.stato === 0) continue;
     const ce = chgEndAt(ch);
     lines.push('CH' + ch + ' ' + (STATO_LABEL[s.stato] || 'stato ' + s.stato) + ' · ' + (s.mV / 1000).toFixed(3).replace('.', ',') + ' V · ' +
-               s.cap + ' mAh' + (ce ? ' · carica finita da ' + sinceMinTxt(ce) : '') + (s.err ? ' · ' + errText(s.err) : ''));
+               s.cap + ' mAh' + (ce ? ' · carica finita da ' + sinceMinTxt(ce) : '') + cycNoteTxt(ch) + (s.err ? ' · ' + errText(s.err) : ''));
   }
   nativeCall('status', (device && device.name ? device.name : 'NC3000') + ' collegato', lines.join('\n') || 'In attesa delle letture');
 }, 5000);
@@ -2680,7 +2730,9 @@ function eqOctaStart(q, m) {
     const mv = Math.max(800, Math.min(1000, q.mv - calOf(ch)));   // il firmware legge la tensione senza taratura
     if (!eqSend(1 << (ch - 1), mv, q.hours, 'CH' + ch)) { ok = false; continue; }
     noArUntil[ch] = Date.now() + 5000;
-    if (!startOn(ch, Array.from(buildSettings(eqOctaParams(ch))), '0x94 CH' + ch + ' (equalizza, modo 4)')) ok = false;
+    const pl = Array.from(buildSettings(eqOctaParams(ch))), lb = '0x94 CH' + ch + ' (equalizza, modo 4)';
+    const again = () => { noArUntil[ch] = Date.now() + 5000; if (eqSend(1 << (ch - 1), mv, q.hours, 'CH' + ch + ' (secondo tentativo)')) startRetry(ch, pl, lb)(); };
+    if (!startOn(ch, pl, lb, again)) ok = false;
   }
   if (ok) {
     $('eqHint').textContent = 'Avviata: cut-off ' + (q.mv / 1000).toFixed(2).replace('.', ',') + ' V sotto carico, al massimo ' + q.hours + (q.hours === 1 ? ' ora.' : ' ore.');
@@ -2735,7 +2787,8 @@ function eqbStartStep(ch) {
   const p = eqbParams(ch, r);
   const d = validateDetailed(p);
   if (d.length) { eqbEnd(ch, d[0].label + ': ' + d[0].msg); return false; }
-  if (!startOn(ch, Array.from(buildSettings(p)), '0x94 CH' + ch + ' (equalizza base, scarica ' + (r.step + 1) + ' di ' + r.steps.length + ')')) return false;
+  const pl = Array.from(buildSettings(p)), lb = '0x94 CH' + ch + ' (equalizza base, scarica ' + (r.step + 1) + ' di ' + r.steps.length + ')';
+  if (!startOn(ch, pl, lb, startRetry(ch, pl, lb))) return false;
   r.state = 'run'; r.stepAt = Date.now(); saveEqb(); renderEqb();
   return true;
 }
@@ -2843,7 +2896,9 @@ function needsReset(ch) {
   const s = latest[ch];
   return !!s && (s.stato === 5 || s.stato === 6 || (s.err > 0 && s.stato < 2));
 }
-function verifyStart(ch) {
+// Octa: 7 s dopo l'avvio controlla che l'uscita sia partita. Se è rimasta ferma con la pila dentro
+// e c'è un modo per riprovare (retry), riprova una volta; se non parte neanche così lo dice nel registro.
+function verifyStart(ch, retry) {
   if (currentModel !== 'octa') return;
   const sent = (Date.now() - t0) / 1000;
   setTimeout(() => {
@@ -2852,19 +2907,31 @@ function verifyStart(ch) {
     if (s.stato === 5 || s.stato === 6) {
       const msg = 'CH' + ch + ': il caricabatterie non ha accettato l\'avvio. Togli e rimetti la pila, poi riprova';
       addLog(msg); toast(msg, 7000);
+    } else if (s.stato < 2 && s.mV >= 5) {
+      if (typeof retry === 'function') {
+        addLog('CH' + ch + ': non è partita (stato ' + s.stato + ', modo ' + s.modo + '), riprovo una volta');
+        retry();
+      } else {
+        const msg = 'CH' + ch + ': non è partita neanche al secondo tentativo. Il caricabatterie non ha avviato l\'uscita';
+        addLog(msg + ' (stato ' + s.stato + ', modo ' + s.modo + ', errore ' + s.err + ')'); toast(msg, 7000);
+      }
     }
   }, 7000);
 }
-function startOn(ch, payload, label) {
+// retry: funzione che rifà l'avvio (una volta sola), vedi verifyStart
+function startOn(ch, payload, label, retry) {
+  const again = typeof retry === 'function' ? () => { retry(); } : undefined;
   if (!needsReset(ch)) {
     if (sendSafe(CMD_START, payload, label) === null) return false;
-    verifyStart(ch);
+    verifyStart(ch, again);
     return true;
   }
   if (sendSafe(CMD_STOP, [slotByte(ch)], '0xFE CH' + ch + ' (azzera prima dell\'avvio)') === null) return false;
-  setTimeout(() => { if (sendSafe(CMD_START, payload, label) !== null) verifyStart(ch); }, 1300);
+  setTimeout(() => { if (sendSafe(CMD_START, payload, label) !== null) verifyStart(ch, again); }, 1300);
   return true;
 }
+// secondo tentativo: stesso comando, poi controllo finale senza altri tentativi
+function startRetry(ch, payload, label) { return () => { if (sendSafe(CMD_START, payload, label + ' (secondo tentativo)') !== null) verifyStart(ch); }; }
 
 // Scarica da Programma: capacità 0 = nessun limite, si ferma alla tensione (o corrente) di spegnimento.
 // Il caricabatterie in scarica legge anche la capacità: senza questo userebbe quella della carica (es. 950 mAh).
@@ -2906,7 +2973,8 @@ function startAll() {
   let failed = 0;
   for (const pos of CHANNELS) {
     const blob = buildSettings(Object.assign({}, p, { position: pos }));
-    if (!startOn(pos, Array.from(blob), '0x94 CH' + pos + ' (tutti)')) failed++;
+    const pl = Array.from(blob), lb = '0x94 CH' + pos + ' (tutti)';
+    if (!startOn(pos, pl, lb, startRetry(pos, pl, lb))) failed++;
     else planRepeat(pos, blob);
   }
   addLog(failed ? 'Alcune uscite non sono state inviate: vedi il registro' : 'Programma inviato su ' + chanRangeTxt() + '.');
@@ -4268,11 +4336,14 @@ function cardContent(ch, rLimit, num) {
     const eqDone = eqInfo[ch] && eqInfo[ch].removed && eqState[ch] >= 4 ? eqInfo[ch] : null;
     const curA = eq ? eqAvgMa(eq) / 1000 : s.mA / 1000;
     const ce = chgEndAt(ch);
+    const cy = cycInfo(ch);
     return { cls: 'on', html:
       '<div class="cardhead"><span class="ch">CH' + ch + '</span><span class="state">' + stato + '</span></div>' +
       '<div class="vrow"><div class="v">' + num(V, 3) + '<small>V</small></div>' +
       '<div class="cell" aria-hidden="true"><i style="height:' + lvl + '%"></i></div></div>' +
       (ce ? '<div class="since">' + ICON.clock + '<div><b data-since="' + ce + '">' + sinceTxt(ce) + '</b><small>dalla fine della carica</small></div></div>' : '') +
+      (cy ? '<div class="since cyc">' + ICON.cycle + '<div><b>' + cy.n + (cy.of ? ' di ' + cy.of : '') + '</b><small>' +
+            (cy.done ? 'cicli fatti' : 'ciclo in corso') + '</small></div></div>' : '') +
       '<div class="metrics">' +
         '<div><b>' + num(curA, 2) + ' A</b><small>' + (eq ? 'media' : 'corrente') + '</small></div>' +
         (eq ? '<div><b>' + num(eq.removed, 1) + ' mAh</b><small>tolti</small></div>'
@@ -6698,7 +6769,8 @@ function holdStart() {
     const mv = Math.max(currentModel === 'octa' ? 1250 : 1200, Math.min(1600, Math.round(v * 1000) - calOf(ch)));   // il firmware legge la tensione senza taratura
     if (currentModel === 'octa') {
       const blob = Array.from(buildSettings(holdParamsOcta(ch, mv, ma, min)));
-      if (startOn(ch, blob, '0x94 CH' + ch + ' (Race Hold ' + mv + ' mV)')) holdUi[ch] = { mv: Math.round(v * 1000), at: Date.now() };
+      const lb = '0x94 CH' + ch + ' (Race Hold ' + mv + ' mV)';
+      if (startOn(ch, blob, lb, startRetry(ch, blob, lb))) holdUi[ch] = { mv: Math.round(v * 1000), at: Date.now() };
       continue;
     }
     sendSafe(CMD_CV, [1, 1 << (ch - 1), mv >> 8, mv & 255], '0xCA arma CH' + ch + ' a ' + mv + ' mV');
