@@ -149,6 +149,24 @@
            background: var(--field) var(--chev) no-repeat right 11px center; border: 1px solid var(--rule2);
            border-radius: calc(var(--radius) - 4px); padding: 10px 32px 10px 12px; outline: none; cursor: pointer; }
   select option { background: var(--panel); color: var(--ink); }
+  .selbtn { appearance: none; -webkit-appearance: none; font: 600 15px/1.1 var(--display); color: var(--ink); max-width: 200px; min-width: 120px; text-align: left;
+            background: var(--field) var(--chev) no-repeat right 11px center; border: 1px solid var(--rule2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            border-radius: calc(var(--radius) - 4px); padding: 10px 32px 10px 12px; outline: none; cursor: pointer; }
+  /* scelta delle uscite (più di una) e domande brevi: finestra al centro come quella del telefono */
+  .ppback { position: fixed; inset: 0; z-index: 120; background: rgba(5,7,10,.62); display: flex; align-items: center; justify-content: center; padding: 22px; }
+  .ppback[hidden] { display: none; }
+  .ppbox { width: min(420px, 100%); max-height: calc(100vh - 60px); overflow: auto; background: var(--panel); border: 1px solid var(--rule2);
+           border-radius: calc(var(--radius) + 4px); box-shadow: var(--lift, 0 14px 36px rgba(0,0,0,.5)); padding: 16px 16px 14px; }
+  .ppbox h3 { margin: 2px 4px 4px; font: 700 19px/1.2 var(--display); color: var(--ink); }
+  .ppbox p { margin: 0 4px 12px; color: var(--ink2); font-size: 14px; line-height: 1.45; }
+  .pprow { display: flex; align-items: center; gap: 12px; padding: 13px 6px; border-top: 1px solid var(--rule); cursor: pointer; }
+  .pprow:first-of-type { border-top: 0; }
+  .pprow .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ch); flex: none; }
+  .pprow span { flex: 1; font: 600 17px/1.2 var(--display); color: var(--ink); }
+  .pprow small { display: block; font: 500 12.5px var(--body); color: var(--ink3); margin-top: 2px; }
+  .pprow small.busy { color: var(--accent); }
+  .pprow input { width: 24px; height: 24px; accent-color: var(--select); flex: none; }
+  .ppbox .btns { margin-top: 12px; }
 
   /* modalità: Carica · Scarica · Ciclo */
   .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; margin: 0 0 12px;
@@ -857,8 +875,8 @@ try { var x = JSON.parse(localStorage.getItem('nc3000_extra_v1') || '{}');
 
     <div class="group">
       <div class="row">
-        <label>Uscita</label>
-        <div class="val"><select id="p_position"><option value="1">Uscita 1</option><option value="2">Uscita 2</option><option value="3">Uscita 3</option><option value="4">Uscita 4</option></select></div>
+        <label data-info="Puoi scegliere più uscite: tocca la tendina e spunta quelle che vuoi. Il programma impostato qui sotto parte uguale su tutte le uscite scelte. Per programmi diversi, per esempio due uscite in carica a una tensione e due in scarica, scegli le prime, imposta e premi Avvia; poi scegli le altre, cambia le impostazioni e premi di nuovo Avvia. Avvertenze: ogni uscita deve avere la sua pila; se un'uscita scelta sta già lavorando l'app te lo chiede prima, perché il programma in corso si fermerebbe; con molte uscite insieme conta la potenza del caricabatterie (l'Octa ha 30 W in tutto per le scariche, in carica dipende dall'alimentatore) e un'uscita può partire più piano o non partire: l'app riprova una volta e lo scrive nel Registro.">Uscita</label>
+        <div class="val"><select id="p_position" hidden><option value="1">Uscita 1</option><option value="2">Uscita 2</option><option value="3">Uscita 3</option><option value="4">Uscita 4</option></select><button type="button" id="posBtn" class="selbtn" aria-haspopup="dialog">Uscita 1</button></div>
       </div>
     </div>
 
@@ -2573,6 +2591,9 @@ function readyNotify(ch, title, body) {
 // ---------- Novità: cosa cambia a ogni aggiornamento (in alto la più recente) ----------
 // A ogni nuova versione: aggiungere qui una voce con lo stesso numero di sw.js (nc3000-vNN).
 const CHANGELOG = [
+  { v: 101, d: '12 dicembre', t: [
+    'Programma: nella tendina «Uscita» ora puoi spuntare più uscite e avviare lo stesso programma su tutte quelle scelte. Per programmi diversi avvii un gruppo di uscite, cambi le impostazioni e avvii il gruppo successivo. Tocca la «i» accanto a «Uscita» per le avvertenze.',
+    'Se un\'uscita scelta sta già lavorando, prima di avviare l\'app chiede se fermarla o partire solo sulle libere.' ] },
   { v: 100, d: '8 dicembre', t: [
     'Scegli le funzioni: c\'è «Numero del ciclo», che si accende e si spegne come le altre (attivo in Gara e Completa).',
     'Numero del ciclo più affidabile: sui cicli avviati dall\'app compare anche se il caricabatterie, durante il ciclo, indica la fase invece del modo Ciclo.' ] },
@@ -3057,10 +3078,12 @@ function saveEqFields() { const o = {}; for (const id of EQ_FIELDS) o[id] = $(id
 
 function updateStartButton() {
   const sr = startBlockers();
-  const pos = Number($('p_position').value) || 1;
-  $('btnStart').disabled = sr.length > 0;
+  const chans = posChosen();
+  $('btnStart').disabled = sr.length > 0 || !chans.length;
   $('btnStartAll').disabled = sr.length > 0;
-  $('btnStart').textContent = 'Avvia su uscita ' + pos;
+  $('btnStart').textContent = !chans.length ? 'Scegli un\'uscita'
+    : 'Avvia su ' + (chans.length === 1 ? 'uscita ' + chans[0] : chans.length <= 4 ? 'uscite ' + listIt(chans) : chans.length + ' uscite');
+  posBtnText();
   $('btnStartAll').textContent = 'Avvia su tutte';
   if (sr.length) $('startHint').textContent = sr[0].charAt(0).toUpperCase() + sr[0].slice(1) + '.';
   else if (/^Connetti|^Attendi/.test($('startHint').textContent)) $('startHint').textContent = '';
@@ -3124,17 +3147,106 @@ function riskyKeepOk(p) {
   if (p.restartVolt > 1380) w.push('ripartenza a ' + (p.restartVolt / 1000).toFixed(2).replace('.', ',') + ' V (meglio 1,30–1,35 V)');
   return !w.length || confirm('Attenzione: ' + w.join(' e ') + '. Con valori così la pila si scalda e invecchia prima. Avvio lo stesso?');
 }
+// ---------- uscite scelte nel Programma: una o più (la tendina apre l'elenco con le spunte) ----------
+// p_position (nascosto) resta la prima uscita scelta: lo usano i controlli dei parametri, che valgono uguali per ogni uscita.
+const POSSEL_KEY = 'nc3000_possel_v1';
+let posSel = null;
+function posChosen() {
+  if (!posSel) {
+    const saved = readJSON(POSSEL_KEY, null);
+    posSel = new Set(Array.isArray(saved) && saved.length ? saved.map(Number) : [Number($('p_position').value) || 1]);
+  }
+  return CHANNELS.filter(ch => posSel.has(ch));
+}
+function posSave() {
+  const chans = posChosen();
+  writeJSON(POSSEL_KEY, chans);
+  if (chans.length) $('p_position').value = String(chans[0]);
+}
+function posBtnText() {
+  const chans = posChosen(), b = $('posBtn'); if (!b) return;
+  b.textContent = !chans.length ? 'Nessuna' : chans.length === 1 ? 'Uscita ' + chans[0]
+    : chans.length === CHANNELS.length ? 'Tutte (' + chans.length + ')' : 'Uscite ' + chans.join(', ');
+}
+function ppModal() {
+  let back = $('ppBack');
+  if (!back) {
+    back = document.createElement('div'); back.id = 'ppBack'; back.className = 'ppback'; back.hidden = true;
+    back.innerHTML = '<div class="ppbox" role="dialog" aria-modal="true"></div>';
+    back.addEventListener('click', e => { if (e.target === back) { back.hidden = true; if (back._onClose) back._onClose(); } });
+    document.body.appendChild(back);
+  }
+  return back;
+}
+function posPickOpen() {
+  const back = ppModal(), box = back.firstChild;
+  posChosen();
+  const draw = () => {
+    box.innerHTML = '<h3>Uscite</h3><p>Spunta le uscite su cui avviare il programma.</p>' +
+      CHANNELS.map(ch => {
+        const s = latest[ch];
+        const st = !s ? '' : s.stato >= 2 && s.stato <= 4 ? STATO_LABEL[s.stato] : s.stato < 2 && !(s.mV >= 5) ? 'senza pila' : 'libera';
+        return '<label class="pprow" style="--ch:var(--c' + ch + ')"><i class="dot"></i><span>Uscita ' + ch +
+          (st ? '<small' + (s.stato >= 2 && s.stato <= 4 ? ' class="busy"' : '') + '>' + st + '</small>' : '') + '</span>' +
+          '<input type="checkbox" value="' + ch + '"' + (posSel.has(ch) ? ' checked' : '') + '></label>';
+      }).join('') +
+      '<div class="btns two"><button type="button" class="btn ghost" id="ppAll">' + (posChosen().length === CHANNELS.length ? 'Nessuna' : 'Tutte') + '</button>' +
+      '<button type="button" class="btn" id="ppOk">OK</button></div>';
+    box.querySelectorAll('input[type=checkbox]').forEach(cb => cb.addEventListener('change', () => {
+      if (cb.checked) posSel.add(Number(cb.value)); else posSel.delete(Number(cb.value));
+      posSave(); updateStartButton();
+      $('ppAll').textContent = posChosen().length === CHANNELS.length ? 'Nessuna' : 'Tutte';
+    }));
+    $('ppAll').onclick = () => {
+      if (posChosen().length === CHANNELS.length) posSel.clear(); else CHANNELS.forEach(ch => posSel.add(ch));
+      posSave(); updateStartButton(); draw();
+    };
+    $('ppOk').onclick = () => { back.hidden = true; };
+  };
+  back._onClose = null;
+  draw(); back.hidden = false;
+}
+// domanda breve con più risposte, nella stessa finestra
+function ppAsk(title, text, buttons) {
+  const back = ppModal(), box = back.firstChild;
+  box.innerHTML = '<h3>' + esc(title) + '</h3><p>' + esc(text) + '</p><div class="btns' + (buttons.length === 2 ? ' two' : '') + '"></div>';
+  const row = box.querySelector('.btns');
+  for (const [label, fn, primary] of buttons) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (primary ? '' : ' ghost'); b.textContent = label;
+    b.onclick = () => { back.hidden = true; if (fn) fn(); };
+    row.appendChild(b);
+  }
+  back._onClose = null; back.hidden = false;
+}
 function startProgram() {
   if (startBlockers().length) return;
+  const chans = posChosen();
+  if (!chans.length) { $('startHint').textContent = 'Scegli almeno un\'uscita nella tendina «Uscita».'; return; }
   const p = dischargeNoCap(readParams());
   if (!checkProgram(p)) return;
   if (!riskyKeepOk(p)) return;
   saveParams();
-  const blob = buildSettings(p);
-  if (!startOn(p.position, Array.from(blob), '0x94 CH' + p.position + ' (programma)')) return;
-  planRepeat(p.position, blob);
-  addLog('Programma ' + MODE_NAME[p.model] + ' inviato su CH' + p.position + '. Controlla lo schermo del caricabatterie e le letture.');
-  $('startHint').textContent = MODE_NAME[p.model] + ' avviata su uscita ' + p.position + '. Controlla lo schermo del caricabatterie.';
+  const busy = chans.filter(ch => { const s = latest[ch]; return s && s.stato >= 2 && s.stato <= 4; });
+  if (!busy.length) { startOnChans(p, chans, []); return; }
+  const free = chans.filter(ch => !busy.includes(ch));
+  ppAsk((busy.length === 1 ? 'L\'uscita ' + busy[0] + ' sta' : 'Le uscite ' + listIt(busy) + ' stanno') + ' già lavorando',
+    'Se avvii anche lì, il programma in corso si ferma e parte quello nuovo.',
+    [['Ferma e avvia il nuovo', () => startOnChans(p, chans, busy), true]]
+      .concat(free.length ? [['Solo sulle libere (' + listIt(free) + ')', () => startOnChans(p, free, [])]] : [])
+      .concat([['Annulla', null]]));
+}
+function startOnChans(p, chans, restart) {
+  let sent = 0;
+  for (const pos of chans) {
+    const blob = buildSettings(Object.assign({}, p, { position: pos }));
+    const pl = Array.from(blob), lb = '0x94 CH' + pos + ' (programma)';
+    const go = () => { if (startOn(pos, pl, lb, startRetry(pos, pl, lb))) planRepeat(pos, blob); };
+    if (restart.includes(pos)) { stopChannel(pos); setTimeout(go, 1500); } else go();
+    sent++;
+  }
+  const where = chans.length === 1 ? 'uscita ' + chans[0] : 'uscite ' + listIt(chans);
+  addLog('Programma ' + MODE_NAME[p.model] + ' inviato su ' + where + '. Controlla lo schermo del caricabatterie e le letture.');
+  $('startHint').textContent = MODE_NAME[p.model] + ' avviata su ' + where + '. Controlla lo schermo del caricabatterie.';
   updateStartButton();
 }
 
@@ -3257,6 +3369,7 @@ $('btnHist').onclick = () => downloadHistory();
 $('chartV').onclick = () => { $('chartV').classList.toggle('big'); drawAll(); };
 if (window.addEventListener) window.addEventListener('resize', () => drawAll());
 $('btnStart').onclick = startProgram;
+$('posBtn').onclick = posPickOpen;
 $('btnEqStart').onclick = eqStart;
 $('btnEqStop').onclick = eqStop;
 $('btnHoldStart').onclick = holdStart;
@@ -5173,6 +5286,9 @@ function buildChannelUI() {
   sel.innerHTML = CHANNELS.map(ch => '<option value="' + ch + '">Uscita ' + ch + '</option>').join('');
   sel.value = String(CHANNELS.includes(keep) ? keep : CHANNELS[0]);
   for (let ch = 5; ch <= 8; ch++) $('row_ch' + ch).style.display = CHANNELS.includes(ch) ? '' : 'none';
+  // uscite scelte che il modello non ha (es. 6 sul Pro): si tolgono; se non ne resta nessuna, la prima
+  if (posChosen().length === 0) { posSel.add(CHANNELS[0]); posSave(); }
+  posBtnText();
 }
 
 function applyModel(m) {
